@@ -77,19 +77,3 @@ export function getRepoInsight(
   const trustworthy = state.snapshot.complete && state.snapshot.repos.length > 0;
   return { availability: trustworthy ? 'unavailable' : configured, repo: null, loading: false };
 }
-
-export interface ProfileSummary {
-  repoCount: number;
-  countIsExact: boolean;
-  lastPushAt: string | null;
-}
-
-export function summarizeProfile(snapshot: GitHubSnapshot): ProfileSummary {
-  let lastPushAt: string | null = null;
-  for (const repo of snapshot.repos) {
-    if (repo.pushedAt && (!lastPushAt || Date.parse(repo.pushedAt) > Date.parse(lastPushAt))) {
-      lastPushAt = repo.pushedAt;
-    }
-  }
-  return { repoCount: snapshot.repos.length, countIsExact: snapshot.complete, lastPushAt };
-}

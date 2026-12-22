@@ -6,78 +6,60 @@ export type SkillEvidence = { projectId: string } | { label: string; href: strin
 export interface SkillGroup {
   id: string;
   title: string;
-  icon: 'languages' | 'frontend' | 'backend' | 'databases' | 'ai' | 'tools';
   skills: string[];
   evidence: SkillEvidence[];
-  note?: string;
 }
 
 /**
- * Only technologies found in code in the public repositories are listed here.
- * Candidate skills without repository evidence (C, Java, MySQL, VS Code) are
- * intentionally left out; add them once a project or other proof supports them.
+ * Only technologies found in code in the public repositories are listed here
+ * (C++ is the LeetCode language). Add others once a project uses them.
  */
 export const skillGroups: SkillGroup[] = [
   {
     id: 'languages',
-    title: 'Programming Languages',
-    icon: 'languages',
-    skills: ['Python', 'JavaScript', 'TypeScript', 'C++'],
+    title: 'Languages',
+    skills: ['Python', 'TypeScript', 'JavaScript', 'Kotlin', 'C', 'C++', 'SQL'],
     evidence: [
-      { projectId: 'typeforge-ai' },
-      { projectId: 'medicine-explorer' },
-      { projectId: 'talkbridge-ai' },
+      { projectId: 'shapein3d' },
+      { projectId: 'vigil' },
+      { projectId: 'legacyguard' },
       { label: 'LeetCode', href: site.links.leetcode },
     ],
-    note: 'C++ is the language I use for problem solving on LeetCode.',
-  },
-  {
-    id: 'frontend',
-    title: 'Frontend Development',
-    icon: 'frontend',
-    skills: ['HTML', 'CSS', 'React', 'Tailwind CSS'],
-    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'forgeweb' }, { projectId: 'talkbridge-ai' }],
   },
   {
     id: 'backend',
-    title: 'Backend Development',
-    icon: 'backend',
-    skills: ['Node.js', 'Express.js', 'FastAPI', 'REST APIs'],
-    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'medicine-explorer' }],
+    title: 'Backend',
+    skills: ['FastAPI', 'Node.js', 'Express', 'REST APIs', 'WebSockets', 'JWT and OAuth'],
+    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'talkbridge-ai' }],
+  },
+  {
+    id: 'frontend',
+    title: 'Frontend and mobile',
+    skills: ['React', 'Tailwind CSS', 'Vite', 'Streamlit', 'Jetpack Compose'],
+    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'vigil' }],
+  },
+  {
+    id: 'ai',
+    title: 'AI and data',
+    skills: ['scikit-learn', 'pandas', 'Gemini API', 'Local models with Ollama'],
+    evidence: [{ projectId: 'same-heartbeat' }, { projectId: 'hidden-clause-finder' }],
   },
   {
     id: 'databases',
     title: 'Databases',
-    icon: 'databases',
-    skills: ['MongoDB', 'SQLite'],
-    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'medicine-explorer' }],
+    skills: ['SQLite and full-text search', 'MongoDB', 'Cypher graph queries'],
+    evidence: [{ projectId: 'medicine-explorer' }, { projectId: 'typeforge-ai' }],
   },
   {
-    id: 'ai',
-    title: 'AI & Machine Learning',
-    icon: 'ai',
-    skills: ['Gemini API', 'scikit-learn'],
-    evidence: [
-      { projectId: 'forgeweb' },
-      { projectId: 'medicine-explorer' },
-      { label: 'FarmQuest', href: 'https://github.com/rajeevkumar-05/farmquest' },
-    ],
+    id: 'systems',
+    title: 'Systems and security',
+    skills: ['QNX 8.0', 'Bluetooth LE', 'Modbus', 'Signed commands', 'Least privilege'],
+    evidence: [{ projectId: 'legacyguard' }, { projectId: 'vigil' }],
   },
   {
     id: 'tools',
-    title: 'Developer Tools',
-    icon: 'tools',
-    skills: ['Git', 'GitHub', 'Vite', 'Docker', 'GitHub Actions'],
-    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'medicine-explorer' }],
+    title: 'Testing and tools',
+    skills: ['pytest', 'Hypothesis', 'GitHub Actions', 'Docker', 'Git'],
+    evidence: [{ projectId: 'shapein3d' }, { projectId: 'medicine-explorer' }],
   },
-];
-
-/** Fields being explored. These are interests, not proficiency claims. */
-export const interests = [
-  'Artificial Intelligence',
-  'Machine Learning',
-  'Full-Stack Development',
-  'Data Structures and Algorithms',
-  'Developer Tools',
-  'Software Architecture',
 ];

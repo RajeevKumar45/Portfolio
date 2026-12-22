@@ -2,6 +2,7 @@ import { useId, useState, type FormEvent } from 'react';
 import { ArrowUpRight, CircleAlert, CircleCheck, LoaderCircle } from 'lucide-react';
 import { composeEmailHref, site } from '../../config/site';
 import { cn } from '../../lib/cn';
+import { buttonClasses } from '../ui/button';
 import { ExternalLink } from '../ui/ExternalLink';
 
 type FieldName = 'name' | 'email' | 'message';
@@ -117,7 +118,7 @@ export function ContactForm() {
         <button
           type="button"
           onClick={() => setStatus({ kind: 'idle' })}
-          className="mt-5 inline-flex min-h-11 items-center rounded-full border border-emerald-300 bg-surface px-5 text-[0.9375rem] font-medium text-emerald-900 transition-colors hover:bg-emerald-100"
+          className="mt-5 inline-flex min-h-11 items-center rounded-lg border border-emerald-300 bg-surface px-5 text-[0.9375rem] font-medium text-emerald-900 transition-colors hover:bg-emerald-100"
         >
           Send another message
         </button>
@@ -161,7 +162,7 @@ export function ContactForm() {
         id={ids.message}
         name="message"
         label="Message"
-        placeholder="Tell me about your idea, project, or opportunity…"
+        placeholder="What would you like to talk about?"
         maxLength={LIMITS.message}
         error={errors.message}
         disabled={sending}
@@ -174,7 +175,7 @@ export function ContactForm() {
       <button
         type="submit"
         disabled={sending}
-        className="group mt-1 inline-flex h-14 w-full items-center justify-center gap-2 rounded-full bg-fg text-base font-medium text-canvas shadow-[0_1px_2px_rgb(28_25_23/0.2),0_14px_30px_-14px_rgb(28_25_23/0.6)] transition-colors hover:bg-stone-800 disabled:cursor-wait disabled:opacity-80"
+        className={buttonClasses('primary', 'group mt-1 justify-self-start px-7 disabled:cursor-wait disabled:opacity-80')}
       >
         {sending ? (
           <>
@@ -183,7 +184,7 @@ export function ContactForm() {
           </>
         ) : (
           <>
-            Send Message
+            Send message
             <ArrowUpRight
               aria-hidden="true"
               className="size-[1.05em] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
@@ -192,15 +193,15 @@ export function ContactForm() {
         )}
       </button>
 
-      <p id={ids.note} className="text-[0.8125rem] leading-relaxed text-fg-subtle">
+      <p id={ids.note} className="text-base leading-relaxed text-fg-subtle">
         {mode === 'formspree'
           ? 'Your message goes straight to my inbox. I reply to the email address you enter.'
-          : 'This opens a pre-filled email in Gmail. Press Send there to deliver it.'}
+          : 'This opens your message in Gmail. Press Send there to deliver it.'}
       </p>
 
       <output aria-live="polite" data-form-status="" className="empty:hidden">
         {status.kind === 'draft-opened' ? (
-          <span className="flex gap-2.5 rounded-xl border border-blue-200 bg-blue-50 p-4 text-[0.9375rem] text-blue-900">
+          <span className="flex gap-2.5 rounded-xl border border-line-strong bg-surface p-4 text-[0.9375rem] text-fg">
             <CircleCheck aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             <span>Gmail opened in a new tab with your message. Press Send there to deliver it.</span>
           </span>
@@ -237,9 +238,9 @@ interface FieldProps {
 function Field({ id, name, label, placeholder, maxLength, error, disabled, type = 'text', autoComplete, multiline }: FieldProps) {
   const errorId = `${id}-error`;
   const control = cn(
-    'block w-full rounded-xl border bg-surface px-4 text-base text-fg placeholder:text-fg-subtle transition-[border-color,box-shadow]',
+    'block w-full rounded-lg border bg-surface px-4 text-base text-fg placeholder:text-fg-subtle transition-[border-color,box-shadow]',
     'focus:border-accent focus:ring-4 focus:ring-accent/15 focus-visible:outline-none disabled:opacity-70',
-    error ? 'border-red-400' : 'border-line-strong hover:border-fg/30',
+    error ? 'border-red-400' : 'border-line-strong hover:border-fg/50',
   );
   const shared = {
     id,
@@ -254,13 +255,13 @@ function Field({ id, name, label, placeholder, maxLength, error, disabled, type 
 
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="mb-2 block text-sm font-medium text-fg">
+      <label htmlFor={id} className="mb-2 block text-base font-medium text-fg">
         {label}
       </label>
       {multiline ? (
         <textarea {...shared} rows={5} className={cn(control, 'min-h-36 resize-y py-3.5 leading-relaxed')} />
       ) : (
-        <input {...shared} type={type} autoComplete={autoComplete} className={cn(control, 'h-14')} />
+        <input {...shared} type={type} autoComplete={autoComplete} className={cn(control, 'h-13')} />
       )}
       {error ? (
         <p id={errorId} className="mt-2 text-sm text-red-700">

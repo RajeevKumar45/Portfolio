@@ -1,6 +1,8 @@
-# Rajeev Kumar — Portfolio
+# Rajeev Kumar: portfolio
 
 Personal portfolio of Rajeev Kumar, Computer Science Engineering student at BMS Institute of Technology & Management.
+
+The dark panels on the page are small working models of the projects. Visitors can attack the freezer that LegacyGuard protects, pack a Vigil rescue beacon, or watch four heart formulas disagree.
 
 Built with React 19, TypeScript, Vite 8, and Tailwind CSS 4. It has no backend: everything is static except an optional, unauthenticated call to the public GitHub API.
 
@@ -20,6 +22,7 @@ npm run dev        # http://localhost:5173
 | `npm run preview` | Serve the production build at http://localhost:4173 |
 | `npm run typecheck` | TypeScript only |
 | `npm run lint` | Oxlint (React, TypeScript, and accessibility rules) |
+| `npm test` | Tests for the logic behind the demos |
 | `npm run qa` | Browser QA against a running preview (see below) |
 | `npm run assets:brand` | Regenerate the social image and touch icon |
 
@@ -30,20 +33,41 @@ All content lives in `src/config/`; components read from it.
 | File | What it controls |
 | --- | --- |
 | `site.ts` | Name, headline, links, hero, About text, education, contact copy, and SEO tags |
-| `projects.ts` | Project cards: description, highlights, technologies, links, status, images |
-| `skills.ts` | Skill groups, where each was used, and areas of interest |
+| `projects.ts` | Every project: case studies, cards, and smaller builds |
+| `navigation.ts` | Section names and their order in the menu |
+| `skills.ts` | Skill groups and links to where each was used |
 | `portrait.ts` | Portrait alt text and image files |
 
 ### Projects
 
-Each entry in `projects.ts` is one card. To add a project, copy an entry and give it a unique `id`.
+`projects.ts` has three lists. The list decides how a project is shown:
 
-- `status`: `'Under Consideration'`, `'In Development'`, or `'Completed'`.
-- `liveDemoUrl`: keep `null` until a deployment works. The Live Demo button only appears when it is set.
-- `repositoryVerified`: set to `true` only when the repository is public. While `false`, the card shows "Repository not public yet" instead of a link that would 404. CodeLens is `false` because its URL returned HTTP 404 on 29 Oct 2026.
-- `featured: true` gives the large layout at the top of the section.
-- `teamProject` and `role` describe collaborative work.
-- `image`: put a WebP screenshot (about 1200 px wide) in `src/assets/projects/`, import it at the top of the file, and set its `width`, `height`, and `alt`.
+- `caseStudies`: a full section with a demo or a large screenshot, the problem, and how it works.
+- `moreProjects`: a card with a screenshot.
+- `smallerBuilds`: one row.
+
+To add a project, copy an entry and give it a unique `id`. The fields are described in `src/types/project.ts`. A few rules keep the page honest:
+
+- `steps` lists only what is implemented.
+- `role` says which part is yours. Fill it in for team projects and for work built on someone else's.
+- `links` holds only pages that you have opened and checked.
+- `image`: put a WebP screenshot (about 1280 px wide) in `src/assets/projects/`, import it at the top of the file, and set its `width`, `height`, and `alt`.
+
+### Demos
+
+Each demo has two parts: the logic in `src/demos/`, copied from the rules in the project's own repository, and the panel in `src/components/demos/`.
+
+| Demo | Logic | Taken from |
+| --- | --- | --- |
+| LegacyGuard | `guard.ts` | `plasma.conf`, `envelope.c` and `lg_guard.c` |
+| Same Heartbeat | `qtc.ts`, `ecgBeat.ts` | `formulas.py` and ECG #248 from PTB-XL+ (CC BY 4.0) |
+| Vigil | `beacon.ts` | `BleProtocol.kt` and `Urgency.kt` |
+| Hidden Clause Finder | `contractTrap.ts` | The sample contracts in the repository |
+| TypeForge AI | `typing.ts` | `utils.ts` in the frontend |
+
+If you change a rule in a project, change it here too, then run `npm test`.
+
+To add a demo, write the logic and the panel, add its name to `DemoId` in `src/types/project.ts`, register it in `src/components/projects/CaseStudy.tsx`, and set `demo` on the project.
 
 ### Contact form and email links
 
@@ -65,13 +89,13 @@ To replace the photo, run:
 npm run assets:brand -- --portrait "C:/path/to/photo.png"
 ```
 
-This rewrites the portrait crops in `src/assets/profile/` and refreshes `public/og-image.png`. The crop positions assume a centred head-and-shoulders photo; adjust `PORTRAIT_CROPS` in `scripts/brand-assets.mjs` for different framing.
+This rewrites the portrait crops in `src/assets/profile/` and refreshes `public/og-image.png`. The crop is set for the current photo (960 x 1280, standing); adjust `PORTRAIT_CROP` in `scripts/brand-assets.mjs` for different framing.
 
 ## GitHub integration
 
-The Projects section requests `https://api.github.com/users/rajeevkumar-05/repos` once per browser session (cached in `sessionStorage` for 30 minutes). It uses no token. The data adds the primary language and last-push date to each card and a public-repository count. Stars are shown only when there are some.
+The Projects section requests `https://api.github.com/users/rajeevkumar-05/repos` once per browser session (cached in `sessionStorage` for 30 minutes). It uses no token. The data adds the date the code was last updated to each case study and card.
 
-If the API is rate-limited, offline, or returns something unexpected, the cards fall back to `projects.ts` and nothing breaks. If GitHub confirms a repository marked `repositoryVerified: false` is now public, its link turns on automatically.
+If the API is rate-limited, offline, or returns something unexpected, the dates are left out and everything else still works. If GitHub's list shows that a repository is no longer public, its link is hidden.
 
 ## Deploy
 
@@ -94,18 +118,21 @@ The project isn't connected to Git, so changes go live only when you run the com
 ## Quality checks
 
 ```powershell
+npm run lint
+npm test
 npm run build
 npm run preview    # keep running
 npm run qa         # in a second terminal
 ```
 
-`scripts/qa.mjs` drives a local Chrome or Edge (set `CHROME_PATH` to override) and checks:
+`scripts/qa.mjs` drives a local Chrome or Edge (set `CHROME_PATH` to override). Its groups run at the same time and take about 20 seconds. Use `npm run qa -- --group demos-mobile` to run one group, or `npm run qa -- https://rajeev-kumar.vercel.app/` to check the live site. It checks:
 
 - layout at 375, 430, 768, 1366, and 1920 px;
-- navigation, the mobile menu, and the skip link;
+- every demo, used the way a visitor would, on a phone and a laptop;
+- navigation, the mobile menu, the contact form, and the skip link;
 - links and metadata;
 - axe-core accessibility rules and reduced motion;
 - five GitHub API failure modes;
 - a guard against fabricated metrics or credentials.
 
-Screenshots are saved to `.cache/qa/`. LinkedIn and LeetCode block automated requests, so the script reports those two links as warnings rather than verifying them.
+Screenshots are saved to `.cache/qa/`. LinkedIn and LeetCode block automated requests, and Streamlit needs a browser, so the script reports those three links as warnings rather than verifying them. If GitHub's hourly API limit is used up, the script says so and uses a stand-in list of repositories.

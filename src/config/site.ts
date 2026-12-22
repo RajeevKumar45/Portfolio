@@ -6,8 +6,7 @@
 export const site = {
   name: 'Rajeev Kumar',
   initials: 'RK',
-  headline: 'Computer Science Engineering Student | Software Developer | AI/ML Enthusiast',
-  tagline: 'Building, learning, and engineering better solutions.',
+  headline: 'Computer Science Engineering student and software developer',
   email: 'rajeevkumar642006@gmail.com',
   githubUsername: 'rajeevkumar-05',
 
@@ -20,41 +19,22 @@ export const site = {
   seo: {
     title: 'Rajeev Kumar | Software Developer Portfolio',
     description:
-      "Explore Rajeev Kumar's software projects, technical interests, GitHub repositories, and work in software development and AI.",
-    imageAlt: 'Rajeev Kumar: Building Ideas Into Intelligent Software.',
-    themeColor: '#fbfaf8',
+      'Rajeev Kumar builds software where correctness matters. Try the projects in your browser: a freezer guard, a rescue beacon, a heart-formula checker and more.',
+    imageAlt: 'Rajeev Kumar. I build software for problems where correctness matters.',
+    themeColor: '#f5f4fa',
   },
 
   hero: {
-    label: 'Computer Science Engineering Student',
-    // Rendered as "Building Ideas Into" + italic "Intelligent" + "Software."
-    headlineLead: 'Building Ideas Into',
-    headlineAccent: 'Intelligent',
-    headlineTail: 'Software.',
+    headline: 'I build software for problems where correctness matters.',
     intro:
-      "I'm Rajeev Kumar, a Computer Science Engineering student passionate about software development, AI-powered applications, and solving real-world problems through technology.",
-    focusTags: ['Full-Stack', 'AI/ML', 'Developer Tools'],
+      "I'm Rajeev Kumar, a computer science student in Bengaluru. I've built a guard for medical freezers, a rescue beacon that works without a network, and the core of a toolkit that checks 3D parts before they are printed.",
+    demosHeading: 'Try how they work, right here',
   },
 
   about: [
-    "I'm Rajeev Kumar, a Computer Science Engineering student who enjoys building software, exploring artificial intelligence, and developing practical technology solutions.",
-    'I am continuously strengthening my programming, problem-solving, and software engineering skills through hands-on projects and coding practice.',
-    'My interests include full-stack development, AI and machine learning, developer tools, and intelligent applications. I aim to build useful, reliable software while continuously improving my technical knowledge and engineering practices.',
-  ],
-
-  focusAreas: [
-    {
-      title: 'Full-stack development',
-      description: 'Building web applications end to end with React, TypeScript, Node.js, and MongoDB.',
-    },
-    {
-      title: 'AI-powered applications',
-      description: 'Exploring LLM APIs, speech and translation pipelines, and machine learning experiments.',
-    },
-    {
-      title: 'Developer tools',
-      description: 'Interested in tools that plan, generate, and validate software before it ships.',
-    },
+    "I'm studying Computer Science Engineering at BMS Institute of Technology & Management. I like problems with a clear right answer that is hard to guarantee: geometry that must come out the same on every computer, rescue commands nobody can fake, and backends that handle personal data safely.",
+    'I prefer building complete systems to following tutorials, and I like to understand why a design works before I ship it. Several of these projects started at hackathons, and some were built with teammates.',
+    'Next, I want to go deeper into robotics, starting from sensors and signal processing.',
   ],
 
   education: {
@@ -64,12 +44,8 @@ export const site = {
   },
 
   contact: {
-    heading: "Have an Interesting Idea? Let's Connect.",
-    // Display version of the heading; the italic part is set in the accent serif.
-    headingLead: 'Have an Interesting Idea?',
-    headingAccent: "Let's Connect.",
-    description:
-      "I'm always interested in learning, collaborating, and exploring opportunities to build meaningful technology solutions.",
+    heading: "Have a problem that has to be solved right? Let's talk.",
+    description: "I'm open to opportunities, collaborations and good questions about any of these projects.",
     /**
      * Formspree endpoint that delivers form messages to your inbox, e.g.
      * 'https://formspree.io/f/abcdwxyz'. Create a free form at formspree.io

@@ -3,16 +3,21 @@
  *
  *   npm run build && npm run preview      # in one terminal
  *   npm run qa                            # in another (defaults to http://localhost:4173/)
- *   npm run qa -- http://localhost:5173/  # or test the dev server
+ *   npm run qa -- https://example.com/    # or test another address
+ *   npm run qa -- --group demos-mobile    # one group only
  *
- * Checks layout at five viewports, navigation, the mobile menu, links,
- * metadata, accessibility (axe-core), GitHub API failure handling, and
- * guards against fabricated claims. Screenshots go to .cache/qa/.
- * GitHub API calls are answered from one cached real response so repeated
- * runs do not use up the 60-requests-per-hour limit.
+ * Checks layout at five viewports, navigation, the mobile menu, every project
+ * demo, links, metadata, accessibility (axe-core), GitHub API failure handling,
+ * and guards against fabricated claims. Screenshots go to .cache/qa/.
+ *
+ * The groups are independent and run at the same time, each in its own isolated
+ * browser session. GitHub API calls are answered from one cached real response,
+ * so repeated runs do not use up the 60-requests-per-hour limit.
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
+import os from 'node:os';
 import path from 'node:path';
 import { launchBrowser } from './lib/browser.mjs';
 
@@ -21,22 +26,52 @@ const root = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(root, '.cache', 'qa');
 mkdirSync(outDir, { recursive: true });
 
-const BASE_URL = process.argv[2] ?? process.env.QA_URL ?? 'http://localhost:4173/';
+const args = process.argv.slice(2);
+const groupFlag = args.indexOf('--group');
+const onlyGroup = groupFlag > -1 ? args.splice(groupFlag, 2)[1] : null;
+const BASE_URL = args[0] ?? process.env.QA_URL ?? 'http://localhost:4173/';
+/** Half the processor's threads, so the computer stays usable. */
+const GROUPS_AT_ONCE = Math.max(2, Math.floor(os.availableParallelism() / 2));
+
 const GITHUB_USER = 'rajeevkumar-05';
+const repo = (name) => `https://github.com/${GITHUB_USER}/${name}`;
 const EXPECTED = {
   title: 'Rajeev Kumar | Software Developer Portfolio',
   description:
-    "Explore Rajeev Kumar's software projects, technical interests, GitHub repositories, and work in software development and AI.",
-  links: [
+    'Rajeev Kumar builds software where correctness matters. Try the projects in your browser: a freezer guard, a rescue beacon, a heart-formula checker and more.',
+  profileLinks: [
     'https://github.com/rajeevkumar-05',
     'https://www.linkedin.com/in/rajeev-kumar-88a1252a3/',
     'https://leetcode.com/u/rmml71URiv/',
-    'https://mail.google.com/mail/?view=cm&fs=1&to=rajeevkumar642006%40gmail.com',
-    'https://github.com/rajeevkumar-05/ForegeWeb.git',
   ],
-  forbiddenLinks: ['https://github.com/rajeevkumar-05/CodeLens.git'],
-  email: 'rajeevkumar642006@gmail.com',
-  sections: ['home', 'about', 'skills', 'projects', 'education', 'contact'],
+  /** Project id → repository. Cards marked live show GitHub's last-updated date. */
+  projects: {
+    legacyguard: { repo: repo('legacyguard'), live: true },
+    'same-heartbeat': { repo: repo('same-heartbeat'), live: true },
+    vigil: { repo: repo('vigil'), live: true },
+    shapein3d: { repo: repo('ShapeIn3D'), live: true },
+    'hidden-clause-finder': { repo: repo('hidden-clause-finder'), live: true },
+    'typeforge-ai': { repo: repo('typeforge-ai'), live: true },
+    forgeweb: { repo: repo('ForgeWeb'), live: true },
+    'talkbridge-ai': { repo: repo('realtime-voice-translation-calls'), live: true },
+    'medicine-explorer': { repo: repo('Drug-Side-Effect-Risk-Predictor'), live: true },
+    finora: { repo: repo('Finora'), live: true },
+    farmquest: { repo: repo('farmquest'), live: false },
+    'project-board': { repo: repo('CodeAlpha_Project_Management_Tool'), live: false },
+    store: { repo: repo('CodeAlpha_Ecommerce_Store'), live: false },
+    'drone-dashboard': { repo: 'https://github.com/RajeevKumar45/drone-detection-tracking-yolov11x', live: false },
+  },
+  /** Apps, videos and guides that were checked by hand. Any other project link fails. */
+  projectLinks: [
+    'https://youtu.be/UopHlDcLVDA',
+    'https://rajeevkumar-05.github.io/legacyguard/academy/',
+    'https://same-heartbeat.streamlit.app/',
+    'https://codespaces.new/rajeevkumar-05/ShapeIn3D',
+    'https://typeforge-ai-frontend.vercel.app',
+    'https://farmquest-psi.vercel.app',
+  ],
+  sections: ['home', 'projects', 'skills', 'about', 'contact'],
+  demos: 5,
 };
 
 const VIEWPORTS = [
@@ -47,7 +82,8 @@ const VIEWPORTS = [
   { name: 'desktop-1920', width: 1920, height: 1080 },
 ];
 
-// Claims the portfolio must never make without evidence.
+// Claims the portfolio must never make without evidence. Demo panels are left
+// out of this check, because their percentages are computed on the page.
 const FORBIDDEN_TEXT = [
   /\bCGPA\b/i,
   /\bGPA\b/i,
@@ -65,15 +101,25 @@ const FORBIDDEN_TEXT = [
 ];
 
 const results = [];
+/** Lines of the group that is running, so that groups do not mix their output. */
+const groupOutput = new AsyncLocalStorage();
 const record = (status, name, details = '') => {
   results.push({ status, name, details });
   const tag = status === 'pass' ? 'PASS' : status === 'warn' ? 'WARN' : 'FAIL';
-  console.log(`${tag}  ${name}${details ? `\n      ${details}` : ''}`);
+  const line = `${tag}  ${name}${details ? `\n      ${details}` : ''}`;
+  const lines = groupOutput.getStore();
+  if (lines) lines.push(line);
+  else console.log(line);
 };
 const check = (name, ok, details = '') => record(ok ? 'pass' : 'fail', name, ok ? '' : details);
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // ---------- GitHub fixture (one real response, cached for an hour) ----------
+
+/** Used when GitHub refuses the request, so the checks still run without network luck. */
+const STAND_IN = Object.values(EXPECTED.projects)
+  .filter((project) => project.repo.startsWith(repo('')))
+  .map((project) => ({ name: project.repo.split('/').pop(), html_url: project.repo, pushed_at: '2026-01-01T00:00:00Z' }));
 
 async function loadGitHubFixture() {
   const file = path.join(outDir, 'github-fixture.json');
@@ -90,12 +136,12 @@ async function loadGitHubFixture() {
     writeFileSync(file, JSON.stringify(data));
     return { data, source: 'live response' };
   } catch (error) {
-    return { data: null, source: `unavailable (${error.message})` };
+    return { data: STAND_IN, source: `stand-in list, because GitHub's was unavailable (${error.message})`, standIn: true };
   }
 }
 
 const fixture = await loadGitHubFixture();
-record(fixture.data ? 'pass' : 'warn', `GitHub API fixture: ${fixture.source}`);
+record(fixture.standIn ? 'warn' : 'pass', `GitHub API fixture: ${fixture.source}`);
 
 const CORS = {
   'access-control-allow-origin': '*',
@@ -108,9 +154,7 @@ function answerGitHub(request, mode) {
   }
   switch (mode) {
     case 'fixture':
-      return fixture.data
-        ? request.respond({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(fixture.data) })
-        : request.continue();
+      return request.respond({ status: 200, contentType: 'application/json', headers: CORS, body: JSON.stringify(fixture.data) });
     case 'rate-limited':
       return request.respond({
         status: 403,
@@ -131,6 +175,7 @@ function answerGitHub(request, mode) {
   }
 }
 
+
 // ---------- Page helpers ----------
 
 const browser = await launchBrowser({ protocolTimeout: 60000 });
@@ -138,6 +183,9 @@ const browser = await launchBrowser({ protocolTimeout: 60000 });
 async function openPage(viewport, { github = 'fixture', reducedMotion = false } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
+  // Several pages are open at once. Each one behaves as if it had the focus.
+  const session = await page.createCDPSession();
+  await session.send('Emulation.setFocusEmulationEnabled', { enabled: true });
   await page.setViewport({ deviceScaleFactor: 1, ...viewport });
   if (reducedMotion) await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
 
@@ -175,6 +223,10 @@ async function openPage(viewport, { github = 'fixture', reducedMotion = false } 
   return { context, page, logs };
 }
 
+/** The address shown in the contact section. Used only for comparisons with the page itself. */
+const shownAddress = (page) =>
+  page.$eval('#contact a[href^="https://mail.google.com/"]', (anchor) => anchor.textContent.match(/\S+@\S+\.\w+/)?.[0] ?? '');
+
 /** Console problems, ignoring the browser's own log line for an intentionally failed API call. */
 function consoleProblems(logs, { allowGitHubNetworkErrors = false } = {}) {
   return logs.console.filter(
@@ -183,22 +235,23 @@ function consoleProblems(logs, { allowGitHubNetworkErrors = false } = {}) {
   );
 }
 
+/** Scrolls one screen at a time so lazy images load, then waits for them to decode. */
 async function scrollThrough(page) {
   await page.evaluate(async () => {
     const frame = () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const step = Math.max(200, Math.floor(window.innerHeight * 0.5));
-    for (let y = 0; y < document.documentElement.scrollHeight; y += step) {
+    document.documentElement.style.scrollBehavior = 'auto';
+    for (let y = 0; y < document.documentElement.scrollHeight; y += window.innerHeight) {
       window.scrollTo(0, y);
       await frame();
-      await new Promise((resolve) => setTimeout(resolve, 120));
+      await new Promise((resolve) => setTimeout(resolve, 40));
     }
     window.scrollTo(0, document.documentElement.scrollHeight);
     await frame();
-    await new Promise((resolve) => setTimeout(resolve, 900));
-    const settle = (promise) => Promise.race([promise.catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 4000))]);
+    const settle = (promise) => Promise.race([promise.catch(() => undefined), new Promise((resolve) => setTimeout(resolve, 8000))]);
     await Promise.all([...document.images].map((image) => settle(image.decode())));
     window.scrollTo(0, 0);
     await frame();
+    document.documentElement.style.scrollBehavior = '';
   });
 }
 
@@ -215,9 +268,32 @@ async function findInertPoint(page) {
   });
 }
 
-// ---------- 1. Responsive layout at each viewport ----------
 
-for (const viewport of VIEWPORTS) {
+const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
+
+async function checkAccessibility(page, label) {
+  await page.evaluate(axeSource);
+  const axe = await page.evaluate(async () => {
+    const result = await window.axe.run(document, {
+      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
+    });
+    return result.violations.map((violation) => ({
+      id: violation.id,
+      impact: violation.impact,
+      wcag: violation.tags.some((tag) => /^wcag\d/.test(tag)),
+      nodes: violation.nodes.slice(0, 4).map((node) => node.target.join(' ')),
+    }));
+  });
+  const wcag = axe.filter((violation) => violation.wcag);
+  const practice = axe.filter((violation) => !violation.wcag);
+  check(`${label} axe-core: no WCAG 2.2 A/AA violations`, wcag.length === 0, JSON.stringify(wcag));
+  if (practice.length) record('warn', `${label} axe-core best-practice notes`, JSON.stringify(practice));
+  else record('pass', `${label} axe-core: no best-practice issues`);
+}
+
+// ---------- Responsive layout ----------
+
+async function checkLayout(viewport) {
   const { context, page, logs } = await openPage(viewport);
   await scrollThrough(page);
 
@@ -283,7 +359,6 @@ for (const viewport of VIEWPORTS) {
       clippedText: clippedText.slice(0, 12),
       smallTargets,
       tightTargets,
-      revealHidden: [...document.querySelectorAll('.reveal:not(.is-visible)')].length,
     };
   });
 
@@ -297,7 +372,6 @@ for (const viewport of VIEWPORTS) {
   if (layout.tightTargets.length) {
     record('warn', `[${viewport.name}] targets under 40 px tall`, layout.tightTargets.join('; '));
   }
-  check(`[${viewport.name}] every section revealed after scrolling`, layout.revealHidden === 0, `${layout.revealHidden} still hidden`);
 
   const problems = consoleProblems(logs);
   check(
@@ -306,13 +380,30 @@ for (const viewport of VIEWPORTS) {
     [...problems.map((entry) => `${entry.type}: ${entry.text}`), ...logs.pageErrors, ...logs.failedRequests].join(' | '),
   );
 
+  const shown = await page.evaluate(() => {
+    const image = document.querySelector('[data-hero-portrait]');
+    const rect = image?.getBoundingClientRect();
+    return {
+      visible: Boolean(rect && rect.width > 0 && rect.height > 0),
+      loaded: Boolean(image?.complete && image.naturalWidth > 1),
+      source: image?.currentSrc.split('/').pop() ?? null,
+      width: rect ? Math.round(rect.width) : 0,
+      alt: image?.getAttribute('alt') ?? '',
+    };
+  });
+  check(
+    `[${viewport.name}] portrait shown and loaded, with alt text`,
+    shown.visible && shown.loaded && /Rajeev Kumar/.test(shown.alt),
+    JSON.stringify(shown),
+  );
+
   await page.screenshot({ path: path.join(outDir, `${viewport.name}.png`), fullPage: true });
   await context.close();
 }
 
-// ---------- 2. Document metadata, structure, links, and content ----------
+// ---------- Document metadata, structure, links, and content ----------
 
-{
+async function checkContent() {
   const { context, page } = await openPage(VIEWPORTS[3], { reducedMotion: true });
   await scrollThrough(page);
   const info = await page.evaluate(() => {
@@ -335,16 +426,20 @@ for (const viewport of VIEWPORTS) {
       rel: anchor.getAttribute('rel') ?? '',
       text: anchor.textContent.trim().replace(/\s+/g, ' '),
     }));
-    const cards = [...document.querySelectorAll('[data-project-id]')].map((card) => ({
-      id: card.dataset.projectId,
-      url: card.dataset.repoUrl,
-      state: card.dataset.repoState,
-      linked: [...card.querySelectorAll('a')].some((anchor) => anchor.getAttribute('href') === card.dataset.repoUrl),
-      unavailableLabel: Boolean(card.querySelector('[data-repo-unavailable]')),
-      liveMeta: /Updated \d/.test(card.textContent),
-      demo: [...card.querySelectorAll('a')].filter((a) => a.textContent.includes('Live Demo')).map((a) => a.getAttribute('href')),
-      status: card.querySelector('[class*="rounded-full"]')?.textContent.trim() ?? '',
+    const projects = [...document.querySelectorAll('[data-project-id]')].map((project) => ({
+      id: project.dataset.projectId,
+      links: [...project.querySelectorAll('a[href^="http"]')].map((anchor) => anchor.getAttribute('href')),
+      updated: Boolean(project.querySelector('[data-repo-updated]')),
+      steps: project.querySelectorAll('ol li').length,
     }));
+    const images = [...document.querySelectorAll('img')];
+    const wrongShape = images
+      .filter((img) => Math.abs(img.getAttribute('width') / img.getAttribute('height') - img.naturalWidth / img.naturalHeight) > 0.02)
+      .map((img) => img.currentSrc.split('/').pop());
+    const demos = [...document.querySelectorAll('[data-demo]')];
+    for (const demo of demos) demo.style.display = 'none';
+    const text = document.body.innerText;
+    for (const demo of demos) demo.style.display = '';
     return {
       lang: document.documentElement.lang,
       title: document.title,
@@ -357,15 +452,17 @@ for (const viewport of VIEWPORTS) {
       jsonLd,
       h1Count: headings.filter((level) => level === 1).length,
       skipped,
-      imagesMissingAlt: [...document.querySelectorAll('img')].filter((img) => !img.hasAttribute('alt')).length,
-      imagesLoaded: [...document.querySelectorAll('img')].every((img) => img.complete && img.naturalWidth > 0),
+      imagesMissingAlt: images.filter((img) => !img.hasAttribute('alt')).length,
+      imagesLoaded: images.every((img) => img.complete && img.naturalWidth > 0),
+      wrongShape,
       ids: [...document.querySelectorAll('[id]')].map((element) => element.id),
       anchors,
-      cards,
-      text: document.body.innerText,
-      calloutText: document.querySelector('#projects')?.innerText.match(/\d+\+? public repositor(?:y|ies)[^\n]*/)?.[0] ?? null,
+      projects,
+      demos: demos.length,
+      text,
     };
   });
+  const address = await shownAddress(page);
 
   check('html lang is "en"', info.lang === 'en', `lang=${info.lang}`);
   check('page title', info.title === EXPECTED.title, info.title);
@@ -380,7 +477,10 @@ for (const viewport of VIEWPORTS) {
   check('exactly one h1', info.h1Count === 1, `h1 count=${info.h1Count}`);
   check('heading levels never skip', !info.skipped, String(info.skipped));
   check('all images have alt text and load', info.imagesMissingAlt === 0 && info.imagesLoaded, `missing alt=${info.imagesMissingAlt}, loaded=${info.imagesLoaded}`);
-  check('all six sections exist', EXPECTED.sections.every((id) => info.ids.includes(id)));
+  check('image sizes in the config match the files', info.wrongShape.length === 0, info.wrongShape.join(', '));
+  check('all five sections exist', EXPECTED.sections.every((id) => info.ids.includes(id)));
+  const duplicateIds = info.ids.filter((id, index) => info.ids.indexOf(id) !== index);
+  check('ids are unique', duplicateIds.length === 0, duplicateIds.join(', '));
 
   const badHrefs = info.anchors.filter((anchor) => !anchor.href || anchor.href === '#' || anchor.href.startsWith('javascript:'));
   check('no empty or placeholder links', badHrefs.length === 0, JSON.stringify(badHrefs));
@@ -391,65 +491,72 @@ for (const viewport of VIEWPORTS) {
   );
   check('external links open in a new tab with rel="noopener"', unsafeExternal.length === 0, JSON.stringify(unsafeExternal));
   const hrefs = new Set(info.anchors.map((anchor) => anchor.href));
-  const missing = EXPECTED.links.filter((link) => !hrefs.has(link));
-  check('required profile, email, and ForegeWeb links present', missing.length === 0, `missing: ${missing.join(', ')}`);
-  const forbidden = EXPECTED.forbiddenLinks.filter((link) => hrefs.has(link));
-  check('unverified CodeLens repository is not linked', forbidden.length === 0, forbidden.join(', '));
+  const missing = EXPECTED.profileLinks.filter((link) => !hrefs.has(link));
+  check('required profile links present', missing.length === 0, `missing: ${missing.join(', ')}`);
+  const composeLinks = [...hrefs].filter((href) => href?.startsWith('https://mail.google.com/'));
+  check(
+    'email links open a Gmail draft to the address shown on the page',
+    /^\S+@\S+\.\S+$/.test(address) && composeLinks.length > 0 && composeLinks.every((href) => new URL(href).searchParams.get('to') === address),
+  );
   const mailtoLinks = info.anchors.filter((anchor) => anchor.href?.startsWith('mailto:'));
-  check(
-    'no mailto: links (they do nothing without a desktop mail app)',
-    mailtoLinks.length === 0,
-    JSON.stringify(mailtoLinks),
-  );
+  check('no mailto: links (they do nothing without a desktop mail app)', mailtoLinks.length === 0, `${mailtoLinks.length} found`);
 
-  for (const card of info.cards) {
-    check(
-      `project "${card.id}" repository button matches its state (${card.state})`,
-      card.state === 'available' ? card.linked && !card.unavailableLabel : !card.linked && card.unavailableLabel,
-      JSON.stringify(card),
-    );
-  }
-  const forgeweb = info.cards.find((card) => card.id === 'forgeweb');
-  check('ForgeWeb shows live GitHub metadata', Boolean(forgeweb?.liveMeta), JSON.stringify(forgeweb));
+  // Projects
+  const expectedIds = Object.keys(EXPECTED.projects);
   check(
-    'ForgeWeb status is "In Development", not "Under Consideration"',
-    /In Development/.test(forgeweb?.status ?? '') && !/Under Consideration/.test(forgeweb?.status ?? ''),
-    String(forgeweb?.status),
+    `all ${expectedIds.length} projects are shown, in order`,
+    JSON.stringify(info.projects.map((project) => project.id)) === JSON.stringify(expectedIds),
+    info.projects.map((project) => project.id).join(', '),
   );
-  check('GitHub callout shows live repository count', Boolean(info.calloutText), String(info.calloutText));
-  const demos = info.cards.flatMap((card) => card.demo);
-  check('only verified live demo links are shown', demos.every((href) => href === 'https://typeforge-ai-frontend.vercel.app'), demos.join(', '));
+  check(`${EXPECTED.demos} interactive demos are on the page`, info.demos === EXPECTED.demos, String(info.demos));
+  for (const project of info.projects) {
+    const expected = EXPECTED.projects[project.id];
+    const extra = project.links.filter((href) => href !== expected?.repo && !EXPECTED.projectLinks.includes(href));
+    check(
+      `project "${project.id}": links to its repository, and only to checked pages`,
+      project.links.includes(expected?.repo) && extra.length === 0,
+      JSON.stringify(project),
+    );
+    if (!expected?.live) continue;
+    check(`project "${project.id}": says how it works`, project.steps >= 3, `steps=${project.steps}`);
+    check(`project "${project.id}": shows when its code was last updated`, project.updated, JSON.stringify(project));
+  }
 
   const fabricated = FORBIDDEN_TEXT.filter((pattern) => pattern.test(info.text)).map((pattern) => {
     const match = info.text.match(pattern);
     return `${pattern} → "${match?.[0]}"`;
   });
   check('no fabricated metrics, credentials, or experience claims in page text', fabricated.length === 0, fabricated.join('; '));
-
-  // External link reachability (outside the browser).
-  const external = [...new Set(info.anchors.map((anchor) => anchor.href).filter((href) => /^https?:/.test(href)))];
-  for (const url of external) {
-    try {
-      const response = await fetch(url, {
-        redirect: 'follow',
-        headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36' },
-        signal: AbortSignal.timeout(30000),
-      });
-      if (response.ok) record('pass', `link reachable: ${url} (HTTP ${response.status})`);
-      else if ([403, 429, 999].includes(response.status) && /linkedin\.com|leetcode\.com/.test(url)) {
-        record('warn', `link not verifiable by script (bot protection, HTTP ${response.status}): ${url}`);
-      } else record('fail', `link reachable: ${url}`, `HTTP ${response.status}`);
-    } catch (error) {
-      record('fail', `link reachable: ${url}`, error.message);
-    }
-  }
-
   await context.close();
+
+  // External link reachability (outside the browser), all at the same time.
+  // Gmail draft links are never requested, because their URL contains the email address.
+  const external = [...hrefs].filter((href) => /^https?:/.test(href) && !composeLinks.includes(href));
+  await Promise.all(
+    external.map(async (url) => {
+      // Streamlit sets a cookie through redirects that fetch cannot follow.
+      const streamlit = new URL(url).hostname.endsWith('.streamlit.app');
+      try {
+        const response = await fetch(url, {
+          redirect: streamlit ? 'manual' : 'follow',
+          headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36' },
+          signal: AbortSignal.timeout(30000),
+        });
+        if (response.ok) record('pass', `link reachable: ${url} (HTTP ${response.status})`);
+        else if (streamlit && response.status === 303) record('warn', `link answers, but needs a browser to check fully (HTTP 303): ${url}`);
+        else if ([403, 429, 999].includes(response.status) && /linkedin\.com|leetcode\.com/.test(url)) {
+          record('warn', `link not verifiable by script (bot protection, HTTP ${response.status}): ${url}`);
+        } else record('fail', `link reachable: ${url}`, `HTTP ${response.status}`);
+      } catch (error) {
+        record('fail', `link reachable: ${url}`, error.message);
+      }
+    }),
+  );
 }
 
-// ---------- 3. Desktop navigation and scroll-spy ----------
+// ---------- Desktop navigation, keyboard, and copy button ----------
 
-{
+async function checkNavigation() {
   const { context, page } = await openPage(VIEWPORTS[3], { reducedMotion: true });
   for (const id of EXPECTED.sections) {
     await page.click(`nav[aria-label="Primary"] ul a[href="#${id}"]`);
@@ -466,6 +573,27 @@ for (const viewport of VIEWPORTS) {
       JSON.stringify(state),
     );
   }
+
+  // Demo shortcuts under the introduction.
+  const shortcuts = await page.$$eval('#home nav a', (anchors) => anchors.map((anchor) => anchor.getAttribute('href')));
+  const landed = [];
+  for (const href of shortcuts) {
+    await page.evaluate(() => window.scrollTo(0, 0));
+    await page.click(`#home nav a[href="${href}"]`);
+    await wait(150);
+    landed.push(
+      await page.evaluate((target) => {
+        const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+        const top = document.querySelector(`${target} h3`).getBoundingClientRect().top;
+        return { target, clear: top >= headerBottom && top < innerHeight / 2, demo: Boolean(document.querySelector(`${target} [data-demo]`)) };
+      }, href),
+    );
+  }
+  check(
+    'demo shortcuts: each lands on a project that has a demo',
+    landed.length === EXPECTED.demos && landed.every((item) => item.clear && item.demo),
+    JSON.stringify(landed),
+  );
 
   // Keyboard: the skip link is the first tab stop and moves focus to <main>.
   await page.evaluate(() => window.scrollTo(0, 0));
@@ -488,9 +616,10 @@ for (const viewport of VIEWPORTS) {
   check('visible focus indicator on keyboard focus', outline !== 'none', `outline-style=${outline}`);
   await page.screenshot({ path: path.join(outDir, 'focus-ring.png') });
 
-  // Copy email button.
+  // Copy address button.
+  const address = await shownAddress(page);
   await context.overridePermissions(new URL(BASE_URL).origin, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
-  const copyButton = await page.waitForSelector('xpath/.//button[contains(., "Copy Email")]');
+  const copyButton = await page.waitForSelector('xpath/.//button[contains(., "Copy address")]');
   await copyButton.click();
   await wait(250);
   const copied = await page.evaluate(async () => ({
@@ -499,17 +628,25 @@ for (const viewport of VIEWPORTS) {
     status: document.querySelector('[data-copy-status]')?.textContent ?? '',
   }));
   check(
-    'copy email button copies the address and announces it',
-    copied.clipboard === EXPECTED.email && copied.label.includes('Email copied') && copied.status.includes(EXPECTED.email),
+    'copy address button copies the address and announces it',
+    copied.clipboard === address && copied.label.includes('Address copied') && copied.status.includes(address),
     JSON.stringify(copied),
   );
+
+  // Reduced motion.
+  const motion = await page.evaluate(() => ({
+    longest: Math.max(0, ...document.getAnimations().map((animation) => Number(animation.effect?.getComputedTiming().duration) || 0)),
+    smooth: getComputedStyle(document.documentElement).scrollBehavior,
+  }));
+  check('reduced motion: no visible animation, instant scrolling', motion.longest < 1 && motion.smooth === 'auto', JSON.stringify(motion));
   await context.close();
 }
 
-// ---------- 3b. Contact form ----------
+// ---------- Contact form ----------
 
-{
+async function checkContactForm() {
   const { context, page } = await openPage(VIEWPORTS[3], { reducedMotion: true });
+  const address = await shownAddress(page);
   // Record window.open calls instead of opening real tabs.
   await page.evaluate(() => {
     window.__opened = [];
@@ -563,7 +700,7 @@ for (const viewport of VIEWPORTS) {
       'contact form (Gmail mode): opens a Gmail draft to Rajeev with subject and message, and says so',
       draft.opened.length === 1 &&
         url?.origin === 'https://mail.google.com' &&
-        params?.get('to') === EXPECTED.email &&
+        params?.get('to') === address &&
         /QA Tester/.test(params?.get('su') ?? '') &&
         /automated QA message/.test(params?.get('body') ?? '') &&
         /qa\.tester@example\.com/.test(params?.get('body') ?? '') &&
@@ -588,9 +725,9 @@ for (const viewport of VIEWPORTS) {
   await context.close();
 }
 
-// ---------- 4. Mobile menu ----------
+// ---------- Mobile menu ----------
 
-{
+async function checkMobileMenu() {
   const { context, page } = await openPage(VIEWPORTS[0], { reducedMotion: true });
   const toggle = 'header button[aria-controls]';
   const menuState = () =>
@@ -611,7 +748,7 @@ for (const viewport of VIEWPORTS) {
   await page.click(toggle);
   await wait(150);
   const opened = await menuState();
-  check('mobile: toggle opens the menu with all six links', opened.expanded === 'true' && opened.visible && opened.links === 6, JSON.stringify(opened));
+  check('mobile: toggle opens the menu with all five links', opened.expanded === 'true' && opened.visible && opened.links === 5, JSON.stringify(opened));
   await page.screenshot({ path: path.join(outDir, 'mobile-menu-open.png') });
 
   await page.keyboard.press('Escape');
@@ -646,104 +783,241 @@ for (const viewport of VIEWPORTS) {
   await context.close();
 }
 
-// ---------- 5. Portrait: shown and loaded at every screen size, sized for the screen ----------
+// ---------- Project demos: used the way a visitor would ----------
 
-for (const viewport of [VIEWPORTS[0], VIEWPORTS[2], VIEWPORTS[3]]) {
-  const { context, page } = await openPage(viewport, { reducedMotion: true });
-  const shown = await page.evaluate(() => {
-    const image = document.querySelector('[data-hero-portrait]');
-    const rect = image?.getBoundingClientRect();
-    return {
-      visible: Boolean(rect && rect.width > 0 && rect.height > 0),
-      loaded: Boolean(image?.complete && image.naturalWidth > 1),
-      source: image?.currentSrc.split('/').pop() ?? null,
-      width: rect ? Math.round(rect.width) : 0,
-      alt: image?.getAttribute('alt') ?? '',
-    };
-  });
+async function checkDemos(viewport) {
+  const { context, page, logs } = await openPage(viewport, { reducedMotion: true });
+  const label = `[${viewport.name}]`;
+  const demo = (id) => `#project-${id} [data-demo]`;
+  const press = async (id, text) => {
+    const panel = await page.$(demo(id));
+    const button = await panel.waitForSelector(`xpath/.//button[contains(normalize-space(.), "${text}")]`, { timeout: 5000 });
+    await button.click();
+    await wait(80);
+  };
+  const read = (id, selector) => page.$eval(`${demo(id)} ${selector}`, (element) => element.innerText.replace(/\s+/g, ' ').trim());
+
+  // LegacyGuard
+  const guard = () =>
+    page.evaluate((selector) => {
+      const panel = document.querySelector(selector);
+      const result = panel.querySelector('[data-guard-outcome]');
+      return {
+        outcome: result.dataset.guardOutcome,
+        text: result.innerText.replace(/\s+/g, ' '),
+        setpoint: panel.querySelector('.display.tabular-nums').innerText,
+        stopped: [...panel.querySelectorAll('ol li')].find((item) => /^(Stopped|Held) here/.test(item.textContent))?.textContent ?? null,
+      };
+    }, demo('legacyguard'));
+
+  await press('legacyguard', 'Set 110 °C');
+  const attack = await guard();
   check(
-    `[${viewport.name}] portrait shown and loaded, with alt text`,
-    shown.visible && shown.loaded && /Rajeev Kumar/.test(shown.alt),
-    JSON.stringify(shown),
+    `${label} LegacyGuard: 110 °C is rejected and the freezer stays at −30`,
+    attack.outcome === 'rejected' && attack.setpoint === '−30.0 °C' && /safe range/.test(attack.stopped ?? ''),
+    JSON.stringify(attack),
   );
-  await context.close();
-}
+  await press('legacyguard', 'Jump to −36');
+  const jump = await guard();
+  check(
+    `${label} LegacyGuard: a 6 °C jump is rejected by the step rule`,
+    jump.outcome === 'rejected' && jump.setpoint === '−30.0 °C' && /5 °C at a time/.test(jump.stopped ?? ''),
+    JSON.stringify(jump),
+  );
+  await press('legacyguard', 'Edge up to −27.5');
+  const held = await guard();
+  check(`${label} LegacyGuard: −27.5 °C waits for a person`, held.outcome === 'held' && held.setpoint === '−30.0 °C', JSON.stringify(held));
+  await press('legacyguard', 'Confirm at the freezer');
+  const confirmed = await guard();
+  check(`${label} LegacyGuard: confirming applies the change`, confirmed.outcome === 'accepted' && confirmed.setpoint === '−27.5 °C', JSON.stringify(confirmed));
+  await press('legacyguard', 'Set −32');
+  const soon = await guard();
+  check(`${label} LegacyGuard: a second change within 5 seconds is rejected`, soon.outcome === 'rejected' && /Too soon/.test(soon.text), JSON.stringify(soon));
+  await press('legacyguard', 'Guard is on');
+  await press('legacyguard', 'Set 110 °C');
+  const unguarded = await guard();
+  check(
+    `${label} LegacyGuard: with the guard off, 110 °C goes through`,
+    unguarded.outcome === 'unguarded' && unguarded.setpoint === '110.0 °C',
+    JSON.stringify(unguarded),
+  );
+  await press('legacyguard', 'Start over');
+  await press('legacyguard', 'Send');
+  const custom = await guard();
+  check(
+    `${label} LegacyGuard: starting over and sending a custom −33 °C works`,
+    custom.outcome === 'accepted' && custom.setpoint === '−33.0 °C',
+    JSON.stringify(custom),
+  );
 
-// ---------- 6. Reduced motion ----------
+  // Same Heartbeat
+  const outcome = () => read('same-heartbeat', '[data-qtc-outcome]');
+  const example = { outcome: await outcome(), table: await read('same-heartbeat', 'tbody') };
+  check(
+    `${label} Same Heartbeat: the real ECG gives 461, 426, 422 and 427 ms, and only Bazett refuses`,
+    /^Bazett would refuse/.test(example.outcome) && ['461 ms', '426 ms', '422 ms', '427 ms'].every((value) => example.table.includes(value)),
+    JSON.stringify(example),
+  );
+  await press('same-heartbeat', '470 ms');
+  const relaxed = await outcome();
+  check(`${label} Same Heartbeat: a 470 ms limit makes all four accept`, /All four formulas accept/.test(relaxed), relaxed);
+  await page.focus(`${demo('same-heartbeat')} input[type="range"]`);
+  await page.keyboard.press('End');
+  await wait(80);
+  const longest = await outcome();
+  check(`${label} Same Heartbeat: the slider works by keyboard, and a 480 ms QT is refused by all`, /All four formulas refuse/.test(longest), longest);
+  await press('same-heartbeat', 'Back to the real patient');
+  check(`${label} Same Heartbeat: the reset button restores the example`, (await outcome()) === example.outcome);
 
-{
-  const { context, page } = await openPage(VIEWPORTS[3], { reducedMotion: true });
-  const motion = await page.evaluate(() => ({
-    hidden: document.querySelectorAll('.reveal:not(.is-visible)').length,
-    animated: [...document.querySelectorAll('.enter, .flow-node')].filter(
-      (element) => getComputedStyle(element).animationName !== 'none',
-    ).length,
-    smooth: getComputedStyle(document.documentElement).scrollBehavior,
-  }));
-  check('reduced motion: content visible without scrolling, animations off, instant scrolling', motion.hidden === 0 && motion.animated === 0 && motion.smooth === 'auto', JSON.stringify(motion));
-  await context.close();
-}
+  // Vigil
+  await press('vigil', 'SOS sent');
+  await press('vigil', 'Trapped');
+  await press('vigil', 'Fall detected');
+  const beacon = {
+    tier: await page.$eval(`${demo('vigil')} [data-beacon-tier]`, (element) => element.dataset.beaconTier),
+    text: await read('vigil', '[data-beacon-tier]'),
+    bytes: await page.$$eval(`${demo('vigil')} ol li > span:first-child`, (spans) => spans.map((span) => span.textContent.trim()).join(' ')),
+  };
+  check(
+    `${label} Vigil: SOS, trapped and a fall become A3 F1 BE 00 0A, score 90, Critical`,
+    beacon.tier === 'Critical' && beacon.bytes === 'A3 F1 BE 00 0A' && /score 90/.test(beacon.text),
+    JSON.stringify(beacon),
+  );
 
-// ---------- 7. Accessibility (axe-core) ----------
+  // Hidden Clause Finder
+  for (let step = 0; step < 3; step += 1) await press('hidden-clause-finder', 'Follow the data');
+  const contract = await read('hidden-clause-finder', '[data-contract-step]');
+  check(
+    `${label} Hidden Clause Finder: following the data reaches the clause that breaks both promises`,
+    /break both promises/.test(contract) && /30 days of account creation/.test(contract),
+    contract,
+  );
+  await press('hidden-clause-finder', 'Start again');
+  check(
+    `${label} Hidden Clause Finder: starts again at the first contract`,
+    /section 7\.2/.test(await read('hidden-clause-finder', '[data-contract-step]')),
+  );
 
-const axeSource = readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
-for (const viewport of [VIEWPORTS[0], VIEWPORTS[3]]) {
-  const { context, page } = await openPage(viewport, { reducedMotion: true });
-  await page.evaluate(axeSource);
-  const axe = await page.evaluate(async () => {
-    const result = await window.axe.run(document, {
-      runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'] },
-    });
-    return result.violations.map((violation) => ({
-      id: violation.id,
-      impact: violation.impact,
-      wcag: violation.tags.some((tag) => /^wcag\d/.test(tag)),
-      nodes: violation.nodes.slice(0, 4).map((node) => node.target.join(' ')),
-    }));
-  });
-  const wcag = axe.filter((violation) => violation.wcag);
-  const practice = axe.filter((violation) => !violation.wcag);
-  check(`[${viewport.name}] axe-core: no WCAG 2.2 A/AA violations`, wcag.length === 0, JSON.stringify(wcag));
-  if (practice.length) record('warn', `[${viewport.name}] axe-core best-practice notes`, JSON.stringify(practice));
-  else record('pass', `[${viewport.name}] axe-core: no best-practice issues`);
-  await context.close();
-}
-
-// ---------- 8. GitHub API failures never break the page ----------
-
-for (const mode of ['rate-limited', 'server-error', 'offline', 'malformed', 'empty']) {
-  const { context, page, logs } = await openPage(VIEWPORTS[3], { github: mode, reducedMotion: true });
+  // TypeForge AI
+  const typing = `${demo('typeforge-ai')} input`;
+  const passage = (await page.$eval(`${demo('typeforge-ai')} label`, (element) => element.textContent)).replace(/^\s*Type this sentence:\s*/, '').trim();
+  await page.type(typing, `x${passage.slice(1)}`, { delay: 8 });
   await wait(300);
-  const state = await page.evaluate(() => {
-    const cards = [...document.querySelectorAll('[data-project-id]')];
-    const forgeweb = cards.find((card) => card.dataset.projectId === 'forgeweb');
-    const codelens = cards.find((card) => card.dataset.projectId === 'codelens');
-    return {
-      cards: cards.length,
-      forgewebLinked: Boolean(forgeweb?.querySelector('a[href="https://github.com/rajeevkumar-05/ForegeWeb.git"]')),
-      codelensUnavailable: Boolean(codelens?.querySelector('[data-repo-unavailable]')),
-      skeletons: document.querySelectorAll('#projects .animate-pulse').length,
-      // The profile link stays, and no live numbers are shown without live data.
-      callout:
-        Boolean(document.querySelector('#projects a[href="https://github.com/rajeevkumar-05"]')) &&
-        !document.querySelector('[data-github-summary]'),
-    };
-  });
-  const problems = consoleProblems(logs, { allowGitHubNetworkErrors: true });
+  const typed = await page.evaluate((selector) => {
+    const panel = document.querySelector(selector);
+    const [speed, precision] = [...panel.querySelectorAll('dd')].map((element) => element.textContent);
+    return { speed: Number(speed), precision, status: panel.querySelector('output').textContent, locked: panel.querySelector('input').readOnly };
+  }, demo('typeforge-ai'));
+  const expectedPrecision = `${Math.round(((passage.length - 1) / passage.length) * 1000) / 10}%`;
   check(
-    `GitHub API "${mode}": cards fall back to config, no loading state left, no JS errors`,
-    state.cards === 5 && state.forgewebLinked && state.codelensUnavailable && state.skeletons === 0 && state.callout && logs.pageErrors.length === 0 && problems.length === 0,
-    JSON.stringify({ state, problems, pageErrors: logs.pageErrors }),
+    `${label} TypeForge: typing with one mistake gives a speed and ${expectedPrecision} accuracy`,
+    typed.speed > 0 && typed.precision === expectedPrecision && typed.locked && /^Finished/.test(typed.status),
+    JSON.stringify(typed),
   );
+  await press('typeforge-ai', 'Try again');
+  check(`${label} TypeForge: try again clears the text`, (await page.$eval(typing, (input) => input.value)) === '');
+
+  // After use: still inside the screen, no errors, and still accessible.
+  await press('legacyguard', 'Set 110 °C');
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  const problems = consoleProblems(logs);
+  check(
+    `${label} demos: no overflow and no console errors after use`,
+    overflow <= 0 && problems.length === 0 && logs.pageErrors.length === 0,
+    JSON.stringify({ overflow, problems, errors: logs.pageErrors }),
+  );
+  await checkAccessibility(page, `${label} demos in use:`);
+  const shots = { legacyguard: 'guard', 'same-heartbeat': 'qtc', vigil: 'beacon', 'hidden-clause-finder': 'contract', 'typeforge-ai': 'typing' };
+  for (const [id, name] of Object.entries(shots)) {
+    await (await page.$(demo(id))).screenshot({ path: path.join(outDir, `demo-${name}-${viewport.name}.png`) });
+  }
   await context.close();
 }
 
+// ---------- GitHub API failures never break the page ----------
+
+async function checkGitHubFailures() {
+  const repos = Object.entries(EXPECTED.projects).map(([id, project]) => [id, project.repo]);
+  for (const mode of ['rate-limited', 'server-error', 'offline', 'malformed', 'empty']) {
+    const { context, page, logs } = await openPage(VIEWPORTS[3], { github: mode, reducedMotion: true });
+    await wait(300);
+    const state = await page.evaluate(
+      (expected) => ({
+        projects: document.querySelectorAll('[data-project-id]').length,
+        unlinked: expected.filter(([id, href]) => !document.querySelector(`[data-project-id="${id}"] a[href="${href}"]`)).map(([id]) => id),
+        dates: document.querySelectorAll('[data-repo-updated]').length,
+      }),
+      repos,
+    );
+    const problems = consoleProblems(logs, { allowGitHubNetworkErrors: true });
+    check(
+      `GitHub API "${mode}": every project keeps its repository link, no dates are shown, no JS errors`,
+      state.projects === repos.length && state.unlinked.length === 0 && state.dates === 0 && logs.pageErrors.length === 0 && problems.length === 0,
+      JSON.stringify({ state, problems, pageErrors: logs.pageErrors }),
+    );
+    await context.close();
+  }
+}
+
+async function checkAccessibilityAt(viewport) {
+  const { context, page } = await openPage(viewport, { reducedMotion: true });
+  await checkAccessibility(page, `[${viewport.name}]`);
+  await context.close();
+}
+
+// ---------- Groups ----------
+
+const GROUPS = {
+  'layout-mobile': async () => {
+    for (const viewport of VIEWPORTS.slice(0, 3)) await checkLayout(viewport);
+  },
+  'layout-desktop': async () => {
+    for (const viewport of VIEWPORTS.slice(3)) await checkLayout(viewport);
+  },
+  content: checkContent,
+  navigation: async () => {
+    await checkNavigation();
+    await checkContactForm();
+    await checkMobileMenu();
+  },
+  'demos-mobile': () => checkDemos(VIEWPORTS[0]),
+  'demos-desktop': () => checkDemos(VIEWPORTS[3]),
+  accessibility: async () => {
+    await checkAccessibilityAt(VIEWPORTS[0]);
+    await checkAccessibilityAt(VIEWPORTS[3]);
+  },
+  'github-failures': checkGitHubFailures,
+};
+
+async function runGroup(group) {
+  const started = Date.now();
+  const lines = [];
+  await groupOutput.run(lines, async () => {
+    try {
+      await GROUPS[group]();
+    } catch (error) {
+      record('fail', `group "${group}" stopped early`, error.stack);
+    }
+  });
+  console.log(`\n${group} (${Math.round((Date.now() - started) / 1000)} s)\n${lines.join('\n')}`);
+}
+
+const queue = onlyGroup ? [onlyGroup] : Object.keys(GROUPS);
+if (onlyGroup && !GROUPS[onlyGroup]) {
+  await browser.close();
+  throw new Error(`Unknown group "${onlyGroup}". Choose from: ${Object.keys(GROUPS).join(', ')}`);
+}
+const worker = async () => {
+  for (let group = queue.shift(); group; group = queue.shift()) await runGroup(group);
+};
+await Promise.all(Array.from({ length: GROUPS_AT_ONCE }, worker));
 await browser.close();
 
 // ---------- Summary ----------
 
 const failed = results.filter((result) => result.status === 'fail');
 const warned = results.filter((result) => result.status === 'warn');
+if (failed.length) console.log(`\nFailed:\n${failed.map((result) => `  ${result.name}`).join('\n')}`);
 console.log(`\n${results.length - failed.length - warned.length} passed, ${warned.length} warnings, ${failed.length} failed`);
 console.log(`Screenshots: ${path.relative(root, outDir)}`);
 process.exitCode = failed.length ? 1 : 0;

@@ -1,26 +1,34 @@
 @import 'tailwindcss';
 
 @theme {
-  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  --font-serif: 'Instrument Serif', ui-serif, Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: 'Archivo Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --font-mono: 'Geist Mono Variable', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace;
 
-  /* Surfaces: warm paper tones */
-  --color-canvas: #fbfaf8;
+  /* Page: pale lavender, taken from the shirt in the portrait */
+  --color-canvas: #f5f4fa;
   --color-surface: #ffffff;
-  --color-sunken: #f3f1ed;
-  --color-line: rgb(28 25 23 / 0.09);
-  --color-line-strong: rgb(28 25 23 / 0.16);
+  --color-sunken: #eae7f4;
+  --color-line: rgb(23 26 49 / 0.13);
+  --color-line-strong: rgb(23 26 49 / 0.26);
 
-  /* Ink (all pass WCAG AA on the surfaces above) */
-  --color-fg: #1c1917;
-  --color-fg-muted: #57534e;
-  --color-fg-subtle: #6f6862;
+  /* Ink: navy. All pass WCAG AA on canvas, surface, and sunken. */
+  --color-fg: #171a31;
+  --color-fg-muted: #474a63;
+  --color-fg-subtle: #5c5f79;
+  --color-accent: #4a3f96;
 
-  /* Accent: deep navy */
-  --color-accent: #1e40af;
-  --color-accent-strong: #1e3a8a;
-  --color-accent-tint: #eef2ff;
+  /* Demo panels */
+  --color-panel: #161930;
+  --color-panel-raised: #222643;
+  --color-panel-line: rgb(255 255 255 / 0.14);
+  --color-panel-fg: #f3f1fb;
+  --color-panel-muted: #b9b8d3;
+  --color-iris: #b9aef2;
+
+  /* Outcomes on demo panels. Always paired with words. */
+  --color-go: #6fdca5;
+  --color-hold: #f7c15c;
+  --color-stop: #ff8f85;
 
   --ease-out-quart: cubic-bezier(0.25, 1, 0.5, 1);
 }
@@ -38,14 +46,14 @@
     background-color: var(--color-canvas);
     color: var(--color-fg);
     font-family: var(--font-sans);
+    font-size: 1.0625rem;
+    line-height: 1.6;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    background-color: rgb(30 64 175 / 0.16);
-    color: var(--color-fg);
+    background-color: rgb(74 63 150 / 0.2);
   }
 
   :focus-visible {
@@ -53,23 +61,31 @@
     outline-offset: 3px;
   }
 
+  .panel :focus-visible {
+    outline-color: var(--color-iris);
+  }
+
   main:focus {
     outline: none;
   }
 
-  /* Anchored elements land below the fixed 4.5rem header. Sections rely on their own padding. */
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  /* Anchored elements land below the fixed header. */
   [id] {
-    scroll-margin-top: 6rem;
+    scroll-margin-top: 6.5rem;
   }
 
   section[id] {
-    scroll-margin-top: 0;
+    scroll-margin-top: 3rem;
   }
 }
 
 @utility shell {
   width: 100%;
-  max-width: 76rem;
+  max-width: 78rem;
   margin-inline: auto;
   padding-inline: 1.25rem;
 
@@ -84,66 +100,98 @@
 
 @utility section {
   position: relative;
-  padding-block: 4.5rem;
-
-  @media (width >= 40rem) {
-    padding-block: 6rem;
-  }
+  padding-block: 5rem;
 
   @media (width >= 64rem) {
     padding-block: 7.5rem;
   }
 }
 
+/* Headings use Archivo's width axis. */
+@utility display {
+  font-stretch: 114%;
+  font-weight: 640;
+  letter-spacing: -0.028em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+@utility link {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.28em;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  transition: text-decoration-color 0.15s ease;
+
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
 @utility card {
-  position: relative;
-  border-radius: 1.25rem;
+  border-radius: 0.875rem;
   border: 1px solid var(--color-line);
   background-color: var(--color-surface);
-  box-shadow:
-    0 1px 2px rgb(28 25 23 / 0.04),
-    0 12px 32px -18px rgb(28 25 23 / 0.14);
 }
 
-@utility icon-tile {
-  display: grid;
-  width: 2.5rem;
-  height: 2.5rem;
-  flex-shrink: 0;
-  place-items: center;
-  border-radius: 0.75rem;
-  border: 1px solid var(--color-line);
-  background-color: var(--color-sunken);
-  color: var(--color-fg);
+@utility panel {
+  border-radius: 0.875rem;
+  background-color: var(--color-panel);
+  color: var(--color-panel-fg);
 }
 
-@utility tag {
+/* Buttons and toggles inside demo panels */
+@utility panel-button {
   display: inline-flex;
+  min-height: 2.75rem;
   align-items: center;
-  border-radius: 9999px;
-  border: 1px solid var(--color-line-strong);
-  background-color: var(--color-surface);
-  padding: 0.3125rem 0.75rem;
-  font-size: 0.8125rem;
-  line-height: 1.25rem;
-  color: var(--color-fg-muted);
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--color-panel-line);
+  background-color: var(--color-panel-raised);
+  padding: 0.375rem 0.875rem;
+  font-size: 0.9375rem;
+  line-height: 1.3;
+  font-weight: 520;
+  color: var(--color-panel-fg);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+
+  &:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.34);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+  }
+
+  &[aria-pressed='true'],
+  &[aria-selected='true'] {
+    border-color: var(--color-iris);
+    background-color: var(--color-iris);
+    color: var(--color-panel);
+  }
 }
 
-@utility eyebrow {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--color-fg-subtle);
+@utility range {
+  height: 2.75rem;
+  width: 100%;
+  cursor: pointer;
+  accent-color: var(--color-iris);
+}
+
+.typing-input::placeholder {
+  color: var(--color-panel-muted);
 }
 
 /* ---------- Motion ---------- */
 
-@keyframes fade-up {
+@keyframes settle {
   from {
     opacity: 0;
-    transform: translate3d(0, 14px, 0);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -151,40 +199,9 @@
   }
 }
 
-/* Hero entrance, staggered with --enter-delay. */
-.enter {
-  animation: fade-up 0.8s var(--ease-out-quart) both;
-  animation-delay: var(--enter-delay, 0ms);
-}
-
-/* Scroll reveal, toggled by <Reveal>. */
-.reveal {
-  opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  transition:
-    opacity 0.7s var(--ease-out-quart),
-    transform 0.7s var(--ease-out-quart);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-
-.reveal.is-visible {
-  opacity: 1;
-  transform: none;
-}
-
-@keyframes menu-in {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-.menu-enter {
-  animation: menu-in 0.2s ease-out both;
+/* Used when a demo returns a new result. */
+.settle {
+  animation: settle 0.28s var(--ease-out-quart) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -192,28 +209,10 @@
     scroll-behavior: auto;
   }
 
-  .enter,
-  .menu-enter {
-    animation: none !important;
-  }
-
-  .reveal {
-    opacity: 1;
-    transform: none;
-    transition: none;
-  }
-
   *,
   *::before,
   *::after {
+    animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
-  }
-}
-
-@media print {
-  .reveal {
-    opacity: 1 !important;
-    transform: none !important;
   }
 }

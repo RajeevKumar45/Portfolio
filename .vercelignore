@@ -5,3 +5,8 @@ dist
 node_modules
 .vscode
 *.log
+
+# Local tool data: never part of the site.
+.claude
+.vid2context
+tests

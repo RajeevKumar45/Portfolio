@@ -1,75 +1,40 @@
-import { featuredProjects, otherProjects } from '../../config/projects';
+import { caseStudies, moreProjects, smallerBuilds } from '../../config/projects';
 import { site } from '../../config/site';
 import { useGitHubRepos } from '../../hooks/useGitHubRepos';
-import { GitHubCallout } from '../projects/GitHubCallout';
+import { CaseStudy } from '../projects/CaseStudy';
 import { ProjectCard } from '../projects/ProjectCard';
-import { Reveal } from '../ui/Reveal';
-import { SectionHeader } from '../ui/SectionHeader';
+import { SmallerBuilds } from '../projects/SmallerBuilds';
 
 export function Projects() {
   const github = useGitHubRepos(site.githubUsername);
-  // With an odd number of cards, the GitHub card fills the empty grid cell.
-  const calloutInGrid = otherProjects.length % 2 === 1;
 
   return (
     <section id="projects" aria-labelledby="projects-title" className="section">
       <div className="shell">
-        <Reveal>
-          <SectionHeader
-            eyebrow="Projects"
-            title={
-              <>
-                Selected <em className="text-accent italic">Projects</em>
-              </>
-            }
-            titleId="projects-title"
-            description="A collection of projects exploring software development, intelligent applications, and practical engineering solutions."
-          />
-        </Reveal>
+        <h2 id="projects-title" className="display text-[2.5rem] sm:text-[3.5rem]">
+          Projects you can try
+        </h2>
+        <p className="mt-5 max-w-[42rem] text-lg leading-relaxed text-pretty text-fg-muted">
+          The dark panels are small working models that run in your browser, using the same rules as the real projects.
+        </p>
 
-        {featuredProjects.length > 0 ? (
-          <ul className="mt-14 grid grid-cols-1 gap-6">
-            {featuredProjects.map((project) => (
-              <li key={project.id} className="min-w-0">
-                <Reveal>
-                  <ProjectCard project={project} layout="featured" github={github} />
-                </Reveal>
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <div className="mt-14 space-y-20 lg:mt-20 lg:space-y-28">
+          {caseStudies.map((project) => (
+            <CaseStudy key={project.id} project={project} github={github} />
+          ))}
+        </div>
 
-        {otherProjects.length > 0 ? (
-          <>
-            <p className="eyebrow mt-20 mb-6 flex items-center gap-4">
-              More projects
-              <span aria-hidden="true" className="h-px flex-1 bg-line" />
-            </p>
-            <ul className="grid grid-cols-1 gap-6 md:grid-cols-2">
-              {otherProjects.map((project, index) => (
-                <li key={project.id} className="min-w-0">
-                  <Reveal className="h-full" delay={(index % 2) * 80}>
-                    <ProjectCard project={project} layout="compact" github={github} />
-                  </Reveal>
-                </li>
-              ))}
-              {calloutInGrid ? (
-                <li className="min-w-0">
-                  {/* Stays in view while the taller neighbouring card scrolls past. */}
-                  <Reveal className="h-full" delay={80}>
-                    <GitHubCallout github={github} layout="tile" className="md:sticky md:top-28" />
-                  </Reveal>
-                </li>
-              ) : null}
-            </ul>
-          </>
-        ) : null}
+        <h3 className="display mt-24 text-[2rem] sm:text-[2.5rem] lg:mt-32">More projects</h3>
+        <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+          {moreProjects.map((project) => (
+            <li key={project.id} className="min-w-0">
+              <ProjectCard project={project} github={github} />
+            </li>
+          ))}
+        </ul>
 
-        {calloutInGrid ? null : (
-          <Reveal>
-            <GitHubCallout github={github} layout="banner" className="mt-6" />
-          </Reveal>
-        )}
+        <h3 className="display mt-20 mb-8 text-[2rem] sm:text-[2.5rem] lg:mt-28">Smaller builds</h3>
+        <SmallerBuilds projects={smallerBuilds} />
       </div>
     </section>
   );

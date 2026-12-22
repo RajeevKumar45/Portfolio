@@ -6,8 +6,8 @@ import { useActiveSection } from '../../hooks/useActiveSection';
 import { useScrolled } from '../../hooks/useScrolled';
 import { cn } from '../../lib/cn';
 import { GitHubIcon, LinkedInIcon } from '../icons/BrandIcons';
+import { buttonClasses } from '../ui/button';
 import { ExternalLink } from '../ui/ExternalLink';
-import { Wordmark } from '../ui/Wordmark';
 
 const DESKTOP_QUERY = '(min-width: 64rem)';
 
@@ -59,8 +59,8 @@ export function Navbar() {
       )}
     >
       <nav aria-label="Primary" className="shell flex h-[4.5rem] items-center justify-between gap-4">
-        <a href="#home" className="-ml-1 rounded-lg px-1 py-1.5 transition-opacity hover:opacity-75">
-          <Wordmark />
+        <a href="#home" className="display inline-flex min-h-11 items-center text-xl hover:text-accent">
+          {site.name}
         </a>
 
         <div className="flex items-center gap-2 lg:gap-8">
@@ -73,10 +73,8 @@ export function Navbar() {
                     href={`#${section.id}`}
                     aria-current={current ? 'location' : undefined}
                     className={cn(
-                      'inline-flex h-11 items-center text-[0.9375rem] underline-offset-[7px] transition-colors',
-                      current
-                        ? 'text-fg underline decoration-fg decoration-1'
-                        : 'text-fg-subtle hover:text-fg',
+                      'inline-flex h-11 items-center text-base font-medium underline-offset-[7px] transition-colors',
+                      current ? 'text-fg underline decoration-accent decoration-2' : 'text-fg-muted hover:text-fg',
                     )}
                   >
                     {section.label}
@@ -86,17 +84,13 @@ export function Navbar() {
             })}
           </ul>
 
-          <ExternalLink
-            href={site.links.github}
-            className="inline-flex h-11 min-w-11 items-center justify-center gap-2 rounded-full bg-fg px-3.5 text-sm font-medium text-canvas shadow-[0_8px_20px_-10px_rgb(28_25_23/0.6)] transition-colors hover:bg-stone-800 sm:px-5"
-          >
-            <GitHubIcon className="size-4" />
-            <span className="max-sm:sr-only">GitHub</span>
-          </ExternalLink>
+          <a href="#contact" className={buttonClasses('primary', 'min-h-11')}>
+            Email me
+          </a>
           <button
             ref={toggleRef}
             type="button"
-            className="inline-flex size-11 items-center justify-center rounded-full border border-line-strong bg-surface text-fg transition-colors hover:bg-sunken lg:hidden"
+            className="inline-flex size-11 items-center justify-center rounded-lg border border-line-strong bg-surface text-fg transition-colors hover:border-fg lg:hidden"
             aria-expanded={open}
             aria-controls={menuId}
             onClick={() => setOpen((value) => !value)}
@@ -107,7 +101,7 @@ export function Navbar() {
         </div>
       </nav>
 
-      <div id={menuId} hidden={!open} className="menu-enter border-t border-line lg:hidden">
+      <div id={menuId} hidden={!open} className="settle border-t border-line lg:hidden">
         <div className="shell py-4">
           <ul className="grid gap-1">
             {sections.map((section) => {
@@ -119,7 +113,7 @@ export function Navbar() {
                     aria-current={current ? 'location' : undefined}
                     onClick={() => setOpen(false)}
                     className={cn(
-                      'flex h-12 items-center justify-between rounded-xl px-4 text-base transition-colors',
+                      'flex h-12 items-center justify-between rounded-lg px-4 text-lg transition-colors',
                       current ? 'bg-sunken font-medium text-fg' : 'text-fg-muted hover:bg-sunken hover:text-fg',
                     )}
                   >
@@ -133,15 +127,15 @@ export function Navbar() {
           <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
             <ExternalLink
               href={site.links.github}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface text-sm font-medium text-fg hover:bg-sunken"
+              className={buttonClasses('secondary')}
             >
-              <GitHubIcon className="size-4" /> GitHub
+              <GitHubIcon /> GitHub
             </ExternalLink>
             <ExternalLink
               href={site.links.linkedin}
-              className="inline-flex h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface text-sm font-medium text-fg hover:bg-sunken"
+              className={buttonClasses('secondary')}
             >
-              <LinkedInIcon className="size-4" /> LinkedIn
+              <LinkedInIcon /> LinkedIn
             </ExternalLink>
           </div>
         </div>
