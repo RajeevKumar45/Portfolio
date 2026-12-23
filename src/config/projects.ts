@@ -359,16 +359,6 @@ export const smallerBuilds: Project[] = [
     githubUrl: 'https://github.com/rajeevkumar-05/CodeAlpha_Ecommerce_Store',
     links: [],
   },
-  {
-    id: 'drone-dashboard',
-    name: 'Drone detection dashboard',
-    summary: 'A local web page for a drone-detecting vision model.',
-    steps: ['Upload a video and it tracks each drone and draws a heatmap of where they flew.'],
-    role: 'I built the Flask dashboard and local runner. The trained YOLOv11x model is by doguilmak.',
-    technologies: ['Python', 'Flask', 'OpenCV', 'YOLOv11x'],
-    githubUrl: 'https://github.com/RajeevKumar45/drone-detection-tracking-yolov11x',
-    links: [],
-  },
 ];
 
 const allProjects: Project[] = [...majorProjects, ...caseStudies, ...moreProjects, ...smallerBuilds];

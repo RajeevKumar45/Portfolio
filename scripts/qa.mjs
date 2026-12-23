@@ -60,7 +60,6 @@ const EXPECTED = {
     farmquest: { repo: repo('farmquest'), live: false },
     'project-board': { repo: repo('CodeAlpha_Project_Management_Tool'), live: false },
     store: { repo: repo('CodeAlpha_Ecommerce_Store'), live: false },
-    'drone-dashboard': { repo: 'https://github.com/RajeevKumar45/drone-detection-tracking-yolov11x', live: false },
   },
   /** Apps, videos and guides that were checked by hand. Any other project link fails. */
   projectLinks: [
@@ -513,6 +512,8 @@ async function checkContent() {
   const hrefs = new Set(info.anchors.map((anchor) => anchor.href));
   const missing = EXPECTED.profileLinks.filter((link) => !hrefs.has(link));
   check('required profile links present', missing.length === 0, `missing: ${missing.join(', ')}`);
+  const otherAccounts = [...hrefs].filter((href) => /^https:\/\/(www\.)?github\.com\//.test(href ?? '') && new URL(href).pathname.split('/')[1] !== GITHUB_USER);
+  check(`every GitHub link goes to ${GITHUB_USER}`, otherAccounts.length === 0, otherAccounts.join(', '));
   const composeLinks = [...hrefs].filter((href) => href?.startsWith('https://mail.google.com/'));
   check(
     'email links open a Gmail draft to the address shown on the page',
