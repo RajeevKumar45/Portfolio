@@ -33,22 +33,23 @@ All content lives in `src/config/`; components read from it.
 | File | What it controls |
 | --- | --- |
 | `site.ts` | Name, headline, links, hero, About text, education, contact copy, and SEO tags |
-| `projects.ts` | Every project: case studies, cards, and smaller builds |
+| `projects.ts` | Every project: selected projects, case studies, cards, and smaller builds |
 | `navigation.ts` | Section names and their order in the menu |
 | `skills.ts` | Skill groups and links to where each was used |
 | `portrait.ts` | Portrait alt text and image files |
 
 ### Projects
 
-`projects.ts` has three lists. The list decides how a project is shown:
+`projects.ts` has four lists. The list decides how a project is shown:
 
+- `majorProjects`: "Selected Projects", in this order. Each has a picture, highlights and links, with the demo and the inner workings in a panel that opens. `featured` adds the label and a larger title.
 - `caseStudies`: a full section with a demo or a large screenshot, the problem, and how it works.
 - `moreProjects`: a card with a screenshot.
 - `smallerBuilds`: one row.
 
 To add a project, copy an entry and give it a unique `id`. The fields are described in `src/types/project.ts`. A few rules keep the page honest:
 
-- `steps` lists only what is implemented.
+- `steps` and `highlights` list only what the code does.
 - `role` says which part is yours. Fill it in for team projects and for work built on someone else's.
 - `links` holds only pages that you have opened and checked.
 - `image`: put a WebP screenshot (about 1280 px wide) in `src/assets/projects/`, import it at the top of the file, and set its `width`, `height`, and `alt`.
@@ -68,7 +69,7 @@ Each demo has two parts: the logic or data in `src/demos/`, taken from the proje
 
 If you change a rule in a project, change it here too, then run `npm test`.
 
-To add a demo, write the logic and the panel, add its name to `DemoId` in `src/types/project.ts`, register it in `src/components/projects/CaseStudy.tsx`, and set `demo` on the project.
+To add a demo, write the logic and the panel, add its name to `DemoId` in `src/types/project.ts`, register it in `src/components/demos/ProjectDemo.tsx`, and set `demo` on the project. Link to it with `#demo-<project id>`, which also opens its panel.
 
 ### Contact form and email links
 

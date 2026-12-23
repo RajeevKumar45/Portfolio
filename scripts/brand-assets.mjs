@@ -8,7 +8,7 @@
  *   npm run assets:brand
  *   npm run assets:brand -- --portrait "C:/path/to/photo.jpg"
  *
- * PORTRAIT_CROPS frames head and chest in the current photo (960 x 1280, standing).
+ * PORTRAIT_CROP frames head and shoulders in the current photo (960 x 1280, standing).
  * Adjust the fractions for a differently framed photo.
  */
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -19,11 +19,11 @@ import { launchBrowser } from './lib/browser.mjs';
 const root = path.resolve(import.meta.dirname, '..');
 const profileDir = path.join(root, 'src', 'assets', 'profile');
 
-/** 4:5 crop as fractions of the source image. The larger size is the crop's native resolution. */
-const PORTRAIT_CROP = { x: 190 / 960, y: 128 / 1280, w: 596 / 960, h: 745 / 1280 };
+/** Crop as fractions of the source image. The larger size is the crop's native resolution. */
+const PORTRAIT_CROP = { x: 190 / 960, y: 128 / 1280, w: 596 / 960, h: 532 / 1280 };
 const PORTRAIT_CROPS = [
-  { file: 'rajeev-kumar-596.webp', crop: PORTRAIT_CROP, width: 596, height: 745 },
-  { file: 'rajeev-kumar-400.webp', crop: PORTRAIT_CROP, width: 400, height: 500 },
+  { file: 'rajeev-kumar-596.webp', crop: PORTRAIT_CROP, width: 596, height: 532 },
+  { file: 'rajeev-kumar-400.webp', crop: PORTRAIT_CROP, width: 400, height: 357 },
 ];
 
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp' };

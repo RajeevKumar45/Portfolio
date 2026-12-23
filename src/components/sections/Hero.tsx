@@ -7,8 +7,8 @@ import { ExternalLink } from '../ui/ExternalLink';
 
 /** Shortcuts to the demos, in page order. */
 const demoLinks = [
-  { projectId: 'legacyguard', action: 'Attack a medical freezer', project: 'LegacyGuard' },
   { projectId: 'codelens', action: 'Stop an SQL injection', project: 'CodeLens' },
+  { projectId: 'legacyguard', action: 'Attack a medical freezer', project: 'LegacyGuard' },
   { projectId: 'same-heartbeat', action: 'Make two heart formulas disagree', project: 'Same Heartbeat' },
   { projectId: 'vigil', action: 'Send a call for help in 5 bytes', project: 'Vigil' },
   { projectId: 'hidden-clause-finder', action: 'Follow a hidden contract trap', project: 'Hidden Clause Finder' },
@@ -64,7 +64,7 @@ export function Hero() {
             {demoLinks.map((link) => (
               <li key={link.projectId}>
                 <a
-                  href={`#project-${link.projectId}`}
+                  href={`#demo-${link.projectId}`}
                   className="group block h-full border-t border-line-strong py-4 transition-colors hover:border-accent"
                 >
                   <span className="block text-lg leading-snug font-[560] text-balance group-hover:text-accent">{link.action}</span>

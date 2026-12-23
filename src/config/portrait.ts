@@ -12,5 +12,5 @@ export const portrait = {
   small: portrait400,
   large: portrait596,
   width: 596,
-  height: 745,
+  height: 532,
 } as const;

@@ -28,8 +28,8 @@ export function SmallerBuilds({ projects }: { projects: Project[] }) {
               </ExternalLink>
             ))}
             <ExternalLink href={project.githubUrl} className="link inline-flex min-h-11 items-center lg:items-start">
-              Source
-              <span className="sr-only"> code of {project.name}</span>
+              GitHub
+              <span className="sr-only"> repository for {project.name}</span>
             </ExternalLink>
           </p>
         </li>

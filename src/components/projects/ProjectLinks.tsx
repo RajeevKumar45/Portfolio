@@ -1,7 +1,6 @@
 import { ArrowUpRight } from 'lucide-react';
 import { site } from '../../config/site';
 import { getRepoInsight, type GitHubState } from '../../hooks/useGitHubRepos';
-import { cn } from '../../lib/cn';
 import { formatDate } from '../../lib/format';
 import type { Project } from '../../types/project';
 import { GitHubIcon } from '../icons/BrandIcons';
@@ -24,10 +23,10 @@ export function ProjectLinks({ project, github, className }: { project: Project;
           </ExternalLink>
         ))}
         {insight.availability === 'available' ? (
-          <ExternalLink href={project.githubUrl} className={cn(buttonClasses('secondary'))}>
+          <ExternalLink href={project.githubUrl} className={buttonClasses(project.links.length > 0 ? 'secondary' : 'primary')}>
             <GitHubIcon />
-            Source code
-            <span className="sr-only"> of {project.name}</span>
+            GitHub
+            <span className="sr-only"> repository for {project.name}</span>
           </ExternalLink>
         ) : null}
       </div>

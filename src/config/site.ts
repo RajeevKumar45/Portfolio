@@ -19,7 +19,7 @@ export const site = {
   seo: {
     title: 'Rajeev Kumar | Software Developer Portfolio',
     description:
-      'Rajeev Kumar builds software where correctness matters. Try the projects in your browser: a freezer guard, a rescue beacon, a heart-formula checker and more.',
+      'Rajeev Kumar is an engineering student who builds practical AI, full-stack and systems software. See selected projects, with working demos to try in your browser.',
     imageAlt: 'Rajeev Kumar. I build software for problems where correctness matters.',
     themeColor: '#f5f4fa',
   },
@@ -27,7 +27,7 @@ export const site = {
   hero: {
     headline: 'I build software for problems where correctness matters.',
     intro:
-      "I'm Rajeev Kumar, a computer science student in Bengaluru. I've built a guard for medical freezers, a rescue beacon that works without a network, and the core of a toolkit that checks 3D parts before they are printed.",
+      "I'm Rajeev Kumar, a computer science engineering student in Bengaluru. I build practical AI tools, full-stack apps and systems software, and I plan the architecture before I write the code.",
     demosHeading: 'Try how they work, right here',
   },
 
@@ -45,7 +45,7 @@ export const site = {
 
   contact: {
     heading: "Have a problem that has to be solved right? Let's talk.",
-    description: "I'm open to opportunities, collaborations and good questions about any of these projects.",
+    description: "I'm open to roles in AI, full-stack and software engineering, to collaborations, and to good questions about any of these projects.",
     /**
      * Formspree endpoint that delivers form messages to your inbox, e.g.
      * 'https://formspree.io/f/abcdwxyz'. Create a free form at formspree.io

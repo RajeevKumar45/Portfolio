@@ -38,7 +38,7 @@ const repo = (name) => `https://github.com/${GITHUB_USER}/${name}`;
 const EXPECTED = {
   title: 'Rajeev Kumar | Software Developer Portfolio',
   description:
-    'Rajeev Kumar builds software where correctness matters. Try the projects in your browser: a freezer guard, a rescue beacon, a heart-formula checker and more.',
+    'Rajeev Kumar is an engineering student who builds practical AI, full-stack and systems software. See selected projects, with working demos to try in your browser.',
   profileLinks: [
     'https://github.com/rajeevkumar-05',
     'https://www.linkedin.com/in/rajeev-kumar-88a1252a3/',
@@ -46,14 +46,15 @@ const EXPECTED = {
   ],
   /** Project id → repository. Cards marked live show GitHub's last-updated date. */
   projects: {
-    legacyguard: { repo: repo('legacyguard'), live: true },
+    forgeweb: { repo: repo('ForgeWeb'), live: true },
     codelens: { repo: repo('CodeLens'), live: true },
+    legacyguard: { repo: repo('legacyguard'), live: true },
+    'talkbridge-ai': { repo: repo('realtime-voice-translation-calls'), live: true },
     'same-heartbeat': { repo: repo('same-heartbeat'), live: true },
     vigil: { repo: repo('vigil'), live: true },
     shapein3d: { repo: repo('ShapeIn3D'), live: true },
     'hidden-clause-finder': { repo: repo('hidden-clause-finder'), live: true },
     'typeforge-ai': { repo: repo('typeforge-ai'), live: true },
-    'talkbridge-ai': { repo: repo('realtime-voice-translation-calls'), live: true },
     'medicine-explorer': { repo: repo('Drug-Side-Effect-Risk-Predictor'), live: true },
     finora: { repo: repo('Finora'), live: true },
     farmquest: { repo: repo('farmquest'), live: false },
@@ -70,6 +71,14 @@ const EXPECTED = {
     'https://codespaces.new/rajeevkumar-05/ShapeIn3D',
     'https://typeforge-ai-frontend.vercel.app',
     'https://farmquest-psi.vercel.app',
+  ],
+  /** "Selected Projects", in order. */
+  major: [
+    { id: 'forgeweb', name: 'ForgeWeb', featured: true, demoUrl: null, panel: false },
+    { id: 'codelens', name: 'CodeLens', featured: true, demoUrl: 'https://codelens-pied.vercel.app', panel: true },
+    { id: 'legacyguard', name: 'LegacyGuard', featured: false, demoUrl: null, panel: true },
+    { id: 'talkbridge-ai', name: 'TalkBridge AI', featured: false, demoUrl: null, panel: false },
+    { id: 'same-heartbeat', name: 'Same Heartbeat', featured: false, demoUrl: 'https://same-heartbeat.streamlit.app/', panel: true },
   ],
   sections: ['home', 'projects', 'skills', 'about', 'contact'],
   demos: 6,
@@ -236,6 +245,12 @@ function consoleProblems(logs, { allowGitHubNetworkErrors = false } = {}) {
   );
 }
 
+/** Opens or closes every "Try the working demo" and "See how it works" panel. */
+const setPanels = (page, open) =>
+  page.evaluate((value) => {
+    for (const details of document.querySelectorAll('details')) details.open = value;
+  }, open);
+
 /** Scrolls one screen at a time so lazy images load, then waits for them to decode. */
 async function scrollThrough(page) {
   await page.evaluate(async () => {
@@ -296,6 +311,7 @@ async function checkAccessibility(page, label) {
 
 async function checkLayout(viewport) {
   const { context, page, logs } = await openPage(viewport);
+  await setPanels(page, true);
   await scrollThrough(page);
 
   const layout = await page.evaluate(() => {
@@ -398,6 +414,8 @@ async function checkLayout(viewport) {
     JSON.stringify(shown),
   );
 
+  await setPanels(page, false);
+  await wait(400);
   await page.screenshot({ path: path.join(outDir, `${viewport.name}.png`), fullPage: true });
   await context.close();
 }
@@ -406,6 +424,7 @@ async function checkLayout(viewport) {
 
 async function checkContent() {
   const { context, page } = await openPage(VIEWPORTS[3], { reducedMotion: true });
+  await setPanels(page, true);
   await scrollThrough(page);
   const info = await page.evaluate(() => {
     const meta = (selector) => document.querySelector(selector)?.getAttribute('content') ?? null;
@@ -509,6 +528,44 @@ async function checkContent() {
     JSON.stringify(info.projects.map((project) => project.id)) === JSON.stringify(expectedIds),
     info.projects.map((project) => project.id).join(', '),
   );
+  const major = await page.evaluate(
+    (ids) =>
+      ids.map((id) => {
+        const card = document.getElementById(`project-${id}`);
+        const link = (label) => [...card.querySelectorAll('a')].find((anchor) => anchor.textContent.trim().startsWith(label))?.getAttribute('href') ?? null;
+        return {
+          id,
+          name: card.querySelector('h3').textContent,
+          featured: Boolean(card.querySelector('[data-featured]')),
+          highlights: card.querySelectorAll('ul[aria-label$="highlights"] li').length,
+          technologies: card.querySelectorAll('ul[aria-label^="Built with"] li').length,
+          picture: card.querySelector('img').alt.length > 20,
+          github: link('GitHub'),
+          demoUrl: link('Live demo'),
+          panel: Boolean(card.querySelector('details [data-demo]')),
+        };
+      }),
+    EXPECTED.major.map((project) => project.id),
+  );
+  for (const [index, project] of major.entries()) {
+    const expected = EXPECTED.major[index];
+    check(
+      `selected project ${index + 1}, ${expected.name}: name, label, picture, highlights, technologies and buttons`,
+      project.name === expected.name &&
+        project.featured === expected.featured &&
+        project.highlights >= 4 &&
+        project.technologies >= 5 &&
+        project.picture &&
+        project.github === EXPECTED.projects[project.id].repo &&
+        project.demoUrl === expected.demoUrl &&
+        project.panel === expected.panel,
+      JSON.stringify(project),
+    );
+  }
+  check(
+    'Same Heartbeat says that it is a prototype and not a medical device',
+    await page.$eval('#project-same-heartbeat', (card) => /research and decision-support prototype/i.test(card.innerText) && /not a medical device/i.test(card.innerText)),
+  );
   check(`${EXPECTED.demos} interactive demos are on the page`, info.demos === EXPECTED.demos, String(info.demos));
   for (const project of info.projects) {
     const expected = EXPECTED.projects[project.id];
@@ -585,13 +642,14 @@ async function checkNavigation() {
     landed.push(
       await page.evaluate((target) => {
         const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
-        const top = document.querySelector(`${target} h3`).getBoundingClientRect().top;
-        return { target, clear: top >= headerBottom && top < innerHeight / 2, demo: Boolean(document.querySelector(`${target} [data-demo]`)) };
+        const demo = document.querySelector(`${target} [data-demo]`);
+        const { top, height } = demo.getBoundingClientRect();
+        return { target, clear: top >= headerBottom && top < innerHeight / 2, demo: height > 200 && demo.checkVisibility({ contentVisibilityAuto: true }) };
       }, href),
     );
   }
   check(
-    'demo shortcuts: each lands on a project that has a demo',
+    'demo shortcuts: each opens and lands on a visible demo',
     landed.length === EXPECTED.demos && landed.every((item) => item.clear && item.demo),
     JSON.stringify(landed),
   );
@@ -793,10 +851,18 @@ async function checkDemos(viewport) {
   const press = async (id, text) => {
     const panel = await page.$(demo(id));
     const button = await panel.waitForSelector(`xpath/.//button[contains(normalize-space(.), "${text}")]`, { timeout: 5000 });
+    // Away from the fixed header, which would otherwise catch the click.
+    await button.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
     await button.click();
     await wait(80);
   };
   const read = (id, selector) => page.$eval(`${demo(id)} ${selector}`, (element) => element.innerText.replace(/\s+/g, ' ').trim());
+
+  // The demos of the selected projects start closed.
+  const closed = await page.$$eval('details', (panels) => panels.every((panel) => !panel.open));
+  for (const { id } of EXPECTED.major) await page.click(`#project-${id} summary`);
+  const opened = await page.$$eval('details', (panels) => panels.every((panel) => panel.open));
+  check(`${label} selected projects: the panels start closed and open with a click`, closed && opened, JSON.stringify({ closed, opened }));
 
   // LegacyGuard
   const guard = () =>
@@ -989,11 +1055,12 @@ async function checkGitHubFailures() {
 /** A shared link such as /#project-codelens must open at that section. */
 async function checkDirectLinks() {
   for (const viewport of [VIEWPORTS[0], VIEWPORTS[3]]) {
-    for (const id of ['project-codelens', 'contact']) {
+    for (const id of ['project-codelens', 'demo-legacyguard', 'contact']) {
       const { context, page } = await openPage(viewport, { hash: `#${id}` });
       const state = await page.evaluate((target) => {
         const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
-        const top = document.querySelector(`#${target} h2, #${target} h3`).getBoundingClientRect().top;
+        const element = document.getElementById(target);
+        const { top } = (element.querySelector(':scope > .shell') ?? element).getBoundingClientRect();
         return { headerBottom, top, height: innerHeight };
       }, id);
       check(`[${viewport.name}] a direct link to #${id} opens there`, state.top >= state.headerBottom && state.top < state.height / 2, JSON.stringify(state));
@@ -1004,7 +1071,9 @@ async function checkDirectLinks() {
 
 async function checkAccessibilityAt(viewport) {
   const { context, page } = await openPage(viewport, { reducedMotion: true });
-  await checkAccessibility(page, `[${viewport.name}]`);
+  await checkAccessibility(page, `[${viewport.name}] panels closed:`);
+  await setPanels(page, true);
+  await checkAccessibility(page, `[${viewport.name}] panels open:`);
   await context.close();
 }
 

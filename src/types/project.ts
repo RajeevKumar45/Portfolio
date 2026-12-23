@@ -39,3 +39,15 @@ export interface Project {
   demo?: DemoId;
   image?: ProjectImage;
 }
+
+/** One of the projects at the top of the section. */
+export interface MajorProject extends Project {
+  /** Fields of work, such as "AI engineering, full-stack development". */
+  category: string;
+  /** Gets the "Featured" label and a larger title. */
+  featured?: boolean;
+  /** Three to five technical points. Each one must be true of the code. */
+  highlights: string[];
+  problem: string;
+  image: ProjectImage;
+}

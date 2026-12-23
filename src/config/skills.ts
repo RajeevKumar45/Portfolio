@@ -42,7 +42,7 @@ export const skillGroups: SkillGroup[] = [
     id: 'ai',
     title: 'AI and data',
     skills: ['scikit-learn', 'pandas', 'Gemini API', 'Local models with Ollama'],
-    evidence: [{ projectId: 'same-heartbeat' }, { projectId: 'hidden-clause-finder' }],
+    evidence: [{ projectId: 'forgeweb' }, { projectId: 'same-heartbeat' }, { projectId: 'hidden-clause-finder' }],
   },
   {
     id: 'databases',

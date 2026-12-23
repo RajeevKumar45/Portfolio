@@ -1,26 +1,10 @@
-import type { ComponentType } from 'react';
 import type { GitHubState } from '../../hooks/useGitHubRepos';
-import type { DemoId, Project } from '../../types/project';
-import { BeaconDemo } from '../demos/BeaconDemo';
-import { CodeDemo } from '../demos/CodeDemo';
-import { ContractDemo } from '../demos/ContractDemo';
-import { GuardDemo } from '../demos/GuardDemo';
-import { QtcDemo } from '../demos/QtcDemo';
-import { TypingDemo } from '../demos/TypingDemo';
+import type { Project } from '../../types/project';
+import { ProjectDemo } from '../demos/ProjectDemo';
 import { ProjectLinks } from './ProjectLinks';
 import { Steps } from './Steps';
 
-const demos: Record<DemoId, ComponentType> = {
-  guard: GuardDemo,
-  code: CodeDemo,
-  qtc: QtcDemo,
-  beacon: BeaconDemo,
-  contract: ContractDemo,
-  typing: TypingDemo,
-};
-
 export function CaseStudy({ project, github }: { project: Project; github: GitHubState }) {
-  const Demo = project.demo ? demos[project.demo] : null;
   const titleId = `project-${project.id}-title`;
 
   return (
@@ -37,7 +21,7 @@ export function CaseStudy({ project, github }: { project: Project; github: GitHu
 
       <div className="mt-8 grid grid-cols-1 gap-x-16 gap-y-10 lg:mt-10 lg:grid-cols-[1fr_24rem]">
         <div className="min-w-0 space-y-6">
-          {Demo ? <Demo /> : null}
+          {project.demo ? <ProjectDemo id={project.demo} projectId={project.id} /> : null}
           {project.image ? (
             <figure>
               <img

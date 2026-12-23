@@ -1,6 +1,7 @@
-import type { Project } from '../types/project';
+import type { MajorProject, Project } from '../types/project';
 import codelensShot from '../assets/projects/codelens.webp';
 import finoraShot from '../assets/projects/finora.webp';
+import forgewebShot from '../assets/projects/forgeweb.webp';
 import hiddenClauseShot from '../assets/projects/hidden-clause-finder.webp';
 import legacyguardShot from '../assets/projects/legacyguard.webp';
 import medicineExplorerShot from '../assets/projects/medicine-explorer.webp';
@@ -10,8 +11,9 @@ import talkbridgeShot from '../assets/projects/talkbridge-ai.webp';
 import typeforgeShot from '../assets/projects/typeforge-ai.webp';
 
 /**
- * Every project on the page comes from these three lists.
+ * Every project on the page comes from these four lists.
  *
+ * - majorProjects: "Selected Projects", in this order. Pictures alternate sides.
  * - caseStudies: full sections, with an interactive demo or a large screenshot.
  * - moreProjects: cards with a screenshot.
  * - smallerBuilds: one row each.
@@ -19,12 +21,88 @@ import typeforgeShot from '../assets/projects/typeforge-ai.webp';
  * Text was written from each repository's README and source code on 22 and 23 Dec 2026.
  * Describe only what is implemented, and credit teammates and upstream authors.
  */
-export const caseStudies: Project[] = [
+export const majorProjects: MajorProject[] = [
+  {
+    id: 'forgeweb',
+    name: 'ForgeWeb',
+    category: 'AI engineering, full-stack development',
+    featured: true,
+    summary: 'Turns app requirements into a reviewed architecture first, and full-stack code second.',
+    highlights: [
+      'AI-assisted development: models plan the app, then write each file',
+      'Requirements and an architecture document come before any code',
+      'The server generates nothing until you approve the plan',
+      'Builds a React frontend and a FastAPI backend from one shared API contract',
+      'Checks the result, then offers a live preview, version history and a ZIP',
+    ],
+    problem:
+      'Going straight from a prompt to code hides misunderstandings until the app is already written. ForgeWeb agrees the plan with you first.',
+    steps: [
+      'You describe the product and get back requirements and an architecture plan.',
+      'You edit the prompt or confirm the plan. The server refuses to generate code before that.',
+      'Language models write the frontend and backend. A built-in builder handles simple record-keeping apps without any AI.',
+      'Checks run on the result. If they pass, you can preview it, restore older versions or download a ZIP.',
+    ],
+    role: 'I built the website builder that needs no AI and stores data in SQLite, its tests, and the fallback between models, including local ones.',
+    note: 'Team project led by Sachin71000, still in development.',
+    technologies: ['React', 'TypeScript', 'Node.js', 'SQLite', 'Gemini API', 'Ollama'],
+    githubUrl: 'https://github.com/rajeevkumar-05/ForgeWeb',
+    links: [],
+    image: {
+      src: forgewebShot,
+      alt: 'ForgeWeb plan for a library website, marked “Approval required”, with two requirements and the proposed frontend, backend, data and security.',
+      width: 1280,
+      height: 784,
+      caption: 'The plan ForgeWeb asks you to approve before it writes code',
+    },
+  },
+  {
+    id: 'codelens',
+    name: 'CodeLens',
+    category: 'AI code review, developer tools, software engineering',
+    featured: true,
+    summary: 'Reviews a pull request for bugs, security holes and quality problems, then checks its own findings before it shows them to you.',
+    highlights: [
+      '61 review rules, split across seven specialised reviewers',
+      'Taint tracking that follows untrusted data through JavaScript and TypeScript',
+      'An import graph that shows how far a change can reach',
+      'A merge risk score from 0 to 100, with every part of the sum shown',
+      'Optional AI review, where each finding must quote the code and survive a second check',
+    ],
+    problem:
+      'Automatic reviews are easy to ignore when many of their warnings are wrong. And a dangerous line can look harmless, because the untrusted input came in through another function.',
+    steps: [
+      'You paste a pull request link. No sign-up or API key is needed.',
+      'The rules read the parsed code and follow request data from where it enters to where it does harm.',
+      'Every finding must quote the line it is about. If the quote is not in the change, the finding is thrown out.',
+      'With your own API key, an AI model reviews the change too, and a second pass tries to prove each of its findings wrong.',
+      'Fixed rules decide the verdict, so a model cannot approve a critical problem.',
+    ],
+    note: 'The idea and several features are inspired by VeriForge. The code was written from scratch, with help from Claude.',
+    technologies: ['TypeScript', 'Next.js', 'Babel parser', 'Anthropic API', 'Vitest', 'GitHub Actions'],
+    githubUrl: 'https://github.com/rajeevkumar-05/CodeLens',
+    links: [{ label: 'Live demo', href: 'https://codelens-pied.vercel.app' }],
+    demo: 'code',
+    image: {
+      src: codelensShot,
+      alt: 'CodeLens report for a sample change: “Changes needed”, eight findings, what to fix first, and a merge risk of 61 out of 100.',
+      width: 1280,
+      height: 800,
+      caption: 'A real report, for a sample change with planted bugs',
+    },
+  },
   {
     id: 'legacyguard',
     name: 'LegacyGuard',
-    summary: 'A guard that sits between an old medical freezer and the network, and blocks commands that would ruin what is inside.',
-    context: 'Hackathon prototype, runs on QNX 8.0',
+    category: 'Systems engineering, cybersecurity, QNX',
+    summary: 'Protects old medical and industrial devices that can no longer be updated. It sits between the device and the network, and stops unsafe commands.',
+    highlights: [
+      'Written in C for QNX OS 8.0, as separate processes that pass messages',
+      'A safety envelope checks every change against the physics of the device',
+      'Least privilege: each process gives up the rights it does not need',
+      'An independent watchdog undoes unsafe changes, and every decision is logged',
+      'Five device profiles, and plugins that cannot get around the guard',
+    ],
     problem:
       'Old device controllers obey any command that reaches them. In November 2026, attackers used a remote-monitoring tool to set blood-plasma freezers to 110 °C. A firewall would have let that through, because the tool was allowed to connect.',
     steps: [
@@ -33,7 +111,7 @@ export const caseStudies: Project[] = [
       'Changes close to the limit wait until someone at the freezer confirms them.',
       'A separate watchdog reads the device four times a second and undoes changes made behind the guard’s back.',
     ],
-    note: 'Tested on QNX 8.0 in an emulator with a simulated freezer, not yet with real hardware.',
+    note: 'A hackathon prototype, tested on QNX 8.0 in an emulator with a simulated freezer.',
     technologies: ['C', 'QNX 8.0', 'Modbus', 'Message passing', 'Security policies'],
     githubUrl: 'https://github.com/rajeevkumar-05/legacyguard',
     links: [
@@ -50,48 +128,58 @@ export const caseStudies: Project[] = [
     },
   },
   {
-    id: 'codelens',
-    name: 'CodeLens',
-    summary: 'Reviews a pull request, then checks its own findings before it shows them to you.',
-    context: 'Solo project, live app',
-    problem:
-      'Automatic reviews are easy to ignore when many of their warnings are wrong. And a dangerous line can look harmless, because the untrusted input came in through another function.',
-    steps: [
-      'You paste a pull request link. No sign-up or API key is needed.',
-      '61 rules check the parsed code. In JavaScript and TypeScript, they follow request data from where it enters to where it does harm.',
-      'Every finding must quote the line it is about. If the quote is not in the change, the finding is thrown out.',
-      'With your own API key, an AI model reviews the change too, and a second pass tries to prove each of its findings wrong.',
-      'Fixed rules decide the verdict, so a model cannot approve a critical problem.',
+    id: 'talkbridge-ai',
+    name: 'TalkBridge AI',
+    category: 'AI, real-time communication, full-stack development',
+    summary: 'Voice calls across languages. Each person speaks their own language, and the other one gets a translated voice and live subtitles.',
+    highlights: [
+      'Translates between English, Hindi and Kannada',
+      'Speech recognition, neural translation and neural text-to-speech',
+      'Live subtitles, with a pronunciation guide for Kannada',
+      'FastAPI backend, with both callers connected over WebSockets',
     ],
-    note: 'The product idea and several features are inspired by VeriForge. The code was written from scratch, with help from Claude. Finding nothing does not mean there are no bugs.',
-    technologies: ['TypeScript', 'Next.js', 'Babel parser', 'Anthropic API', 'Vitest', 'GitHub Actions'],
-    githubUrl: 'https://github.com/rajeevkumar-05/CodeLens',
-    links: [{ label: 'Open the live app', href: 'https://codelens-pied.vercel.app' }],
-    demo: 'code',
+    problem: 'Two people who do not share a language cannot simply call each other.',
+    steps: [
+      'Two callers join the same room and each choose a language.',
+      'Speech becomes text while the person is still talking, and the other side sees it as subtitles.',
+      'A translation model converts the finished sentence, and a neural voice reads it out.',
+      'The server passes the translated text and voice to the other caller over a WebSocket.',
+    ],
+    role: 'I redesigned the call screen, with live subtitles, clearer status and keyboard and screen-reader support.',
+    note: 'Team project.',
+    technologies: ['Python', 'FastAPI', 'WebSockets', 'Web Speech API', 'Whisper', 'MarianMT'],
+    githubUrl: 'https://github.com/rajeevkumar-05/realtime-voice-translation-calls',
+    links: [],
     image: {
-      src: codelensShot,
-      alt: 'CodeLens report for a sample change: “Changes needed”, eight findings, what to fix first, and a merge risk of 61 out of 100.',
-      width: 1280,
-      height: 800,
-      caption: 'A real report, for a sample change with planted bugs',
+      src: talkbridgeShot,
+      alt: 'TalkBridge AI call in progress: an English sentence with its Kannada translation as live subtitles, and a pronunciation guide.',
+      width: 1024,
+      height: 458,
+      caption: 'A live call, translated from English to Kannada',
     },
   },
   {
     id: 'same-heartbeat',
     name: 'Same Heartbeat',
-    summary: 'Shows when the choice of formula, not the patient, decides who can join a cancer trial.',
-    context: 'Built during GenHacks 2026, live app',
+    category: 'Machine learning, healthcare technology, data science',
+    summary: 'Shows how the choice of QT correction formula, not the patient, can decide who joins a clinical trial.',
+    highlights: [
+      'Compares the Bazett and Fridericia formulas on 21,666 real ECG recordings',
+      'Fixed rules and a machine-learning classifier read the rules of 9,809 cancer trials',
+      'Checks any trial by its ID, or a screening log, for results that depend on the formula',
+      'An interactive Streamlit dashboard',
+    ],
     problem:
       'Before a trial, a heart measurement called QTc must be under a limit. Several formulas calculate it and they disagree, yet many trial rules never say which one to use. The same patient can be accepted at one hospital and refused at another.',
     steps: [
-      'Recalculates QTc with four formulas on 21,666 real heart recordings and counts whose result flips.',
-      'Reads the rules of 9,809 cancer trials with fixed rules and a machine-learning model, and sends disagreements to a person.',
+      'Recalculates QTc with four formulas on real heart recordings and counts whose result flips.',
+      'Reads the rules of cancer trials twice, with fixed rules and with a trained classifier, and sends disagreements to a person.',
       'Lets trial teams check any trial by its ID, or upload a screening log to find patients at risk of a wrong decision.',
     ],
-    note: 'A research tool, not a medical device. Code written with help from Claude.',
+    note: 'A research and decision-support prototype. It is not a medical device and does not diagnose anyone. Built during GenHacks 2026, with help from Claude.',
     technologies: ['Python', 'pandas', 'scikit-learn', 'Streamlit', 'Altair'],
     githubUrl: 'https://github.com/rajeevkumar-05/same-heartbeat',
-    links: [{ label: 'Open the live app', href: 'https://same-heartbeat.streamlit.app/' }],
+    links: [{ label: 'Live demo', href: 'https://same-heartbeat.streamlit.app/' }],
     demo: 'qtc',
     image: {
       src: sameHeartbeatShot,
@@ -101,6 +189,9 @@ export const caseStudies: Project[] = [
       caption: 'The live app’s overview page',
     },
   },
+];
+
+export const caseStudies: Project[] = [
   {
     id: 'vigil',
     name: 'Vigil',
@@ -184,7 +275,7 @@ export const caseStudies: Project[] = [
     note: 'The API runs on a free server and can take about a minute to wake up.',
     technologies: ['TypeScript', 'React', 'Express', 'MongoDB', 'JWT', 'Google OAuth'],
     githubUrl: 'https://github.com/rajeevkumar-05/typeforge-ai',
-    links: [{ label: 'Open the live app', href: 'https://typeforge-ai-frontend.vercel.app' }],
+    links: [{ label: 'Live demo', href: 'https://typeforge-ai-frontend.vercel.app' }],
     demo: 'typing',
     image: {
       src: typeforgeShot,
@@ -197,27 +288,6 @@ export const caseStudies: Project[] = [
 ];
 
 export const moreProjects: Project[] = [
-  {
-    id: 'talkbridge-ai',
-    name: 'TalkBridge AI',
-    summary: 'Voice calls where each person speaks their own language: English, Hindi or Kannada.',
-    context: 'Team project',
-    steps: [
-      'Two callers join a room and speak in their own language.',
-      'Speech becomes text, and a translation model converts it to the other language.',
-      'The other person sees live subtitles and hears the translation in a natural voice.',
-    ],
-    role: 'I redesigned the call screen, with live subtitles, clearer status and keyboard and screen-reader support.',
-    technologies: ['Python', 'FastAPI', 'WebSockets', 'Whisper', 'MarianMT'],
-    githubUrl: 'https://github.com/rajeevkumar-05/realtime-voice-translation-calls',
-    links: [],
-    image: {
-      src: talkbridgeShot,
-      alt: 'TalkBridge AI call screen with the voice stage, word-by-word subtitles, call controls and the translation steps.',
-      width: 1014,
-      height: 634,
-    },
-  },
   {
     id: 'medicine-explorer',
     name: 'Medicine Explorer',
@@ -269,7 +339,7 @@ export const smallerBuilds: Project[] = [
     steps: ['Farmers complete challenges, join guilds, trade in a marketplace and ask an AI crop advisor, in English, Hindi or Kannada.'],
     technologies: ['React', 'Express', 'MongoDB', 'Gemini API'],
     githubUrl: 'https://github.com/rajeevkumar-05/farmquest',
-    links: [{ label: 'Live app', href: 'https://farmquest-psi.vercel.app' }],
+    links: [{ label: 'Live demo', href: 'https://farmquest-psi.vercel.app' }],
   },
   {
     id: 'project-board',
@@ -301,7 +371,7 @@ export const smallerBuilds: Project[] = [
   },
 ];
 
-const allProjects = [...caseStudies, ...moreProjects, ...smallerBuilds];
+const allProjects: Project[] = [...majorProjects, ...caseStudies, ...moreProjects, ...smallerBuilds];
 
 export function findProject(id: string): Project | undefined {
   return allProjects.find((project) => project.id === id);
