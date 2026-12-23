@@ -5,8 +5,11 @@ import { Contact } from './components/sections/Contact';
 import { Hero } from './components/sections/Hero';
 import { Projects } from './components/sections/Projects';
 import { Skills } from './components/sections/Skills';
+import { useInitialHash } from './hooks/useInitialHash';
 
 export default function App() {
+  useInitialHash();
+
   return (
     <>
       <a

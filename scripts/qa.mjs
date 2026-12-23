@@ -181,7 +181,7 @@ function answerGitHub(request, mode) {
 
 const browser = await launchBrowser({ protocolTimeout: 60000 });
 
-async function openPage(viewport, { github = 'fixture', reducedMotion = false } = {}) {
+async function openPage(viewport, { github = 'fixture', reducedMotion = false, hash = '' } = {}) {
   const context = await browser.createBrowserContext();
   const page = await context.newPage();
   // Several pages are open at once. Each one behaves as if it had the focus.
@@ -219,7 +219,7 @@ async function openPage(viewport, { github = 'fixture', reducedMotion = false } 
     return request.continue();
   });
 
-  await page.goto(BASE_URL, { waitUntil: 'networkidle0', timeout: 60000 });
+  await page.goto(`${BASE_URL}${hash}`, { waitUntil: 'networkidle0', timeout: 60000 });
   await page.evaluate(() => document.fonts.ready);
   return { context, page, logs };
 }
@@ -986,6 +986,22 @@ async function checkGitHubFailures() {
   }
 }
 
+/** A shared link such as /#project-codelens must open at that section. */
+async function checkDirectLinks() {
+  for (const viewport of [VIEWPORTS[0], VIEWPORTS[3]]) {
+    for (const id of ['project-codelens', 'contact']) {
+      const { context, page } = await openPage(viewport, { hash: `#${id}` });
+      const state = await page.evaluate((target) => {
+        const headerBottom = document.querySelector('header').getBoundingClientRect().bottom;
+        const top = document.querySelector(`#${target} h2, #${target} h3`).getBoundingClientRect().top;
+        return { headerBottom, top, height: innerHeight };
+      }, id);
+      check(`[${viewport.name}] a direct link to #${id} opens there`, state.top >= state.headerBottom && state.top < state.height / 2, JSON.stringify(state));
+      await context.close();
+    }
+  }
+}
+
 async function checkAccessibilityAt(viewport) {
   const { context, page } = await openPage(viewport, { reducedMotion: true });
   await checkAccessibility(page, `[${viewport.name}]`);
@@ -1009,6 +1025,7 @@ const GROUPS = {
   },
   'demos-mobile': () => checkDemos(VIEWPORTS[0]),
   'demos-desktop': () => checkDemos(VIEWPORTS[3]),
+  'direct-links': checkDirectLinks,
   accessibility: async () => {
     await checkAccessibilityAt(VIEWPORTS[0]);
     await checkAccessibilityAt(VIEWPORTS[3]);
