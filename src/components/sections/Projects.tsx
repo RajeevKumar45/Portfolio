@@ -25,7 +25,7 @@ export function Projects() {
         </div>
 
         <h3 className="display mt-24 text-[2rem] sm:text-[2.5rem] lg:mt-32">More projects</h3>
-        <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+        <ul className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {moreProjects.map((project) => (
             <li key={project.id} className="min-w-0">
               <ProjectCard project={project} github={github} />

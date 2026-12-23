@@ -8,6 +8,7 @@ import { ExternalLink } from '../ui/ExternalLink';
 /** Shortcuts to the demos, in page order. */
 const demoLinks = [
   { projectId: 'legacyguard', action: 'Attack a medical freezer', project: 'LegacyGuard' },
+  { projectId: 'codelens', action: 'Stop an SQL injection', project: 'CodeLens' },
   { projectId: 'same-heartbeat', action: 'Make two heart formulas disagree', project: 'Same Heartbeat' },
   { projectId: 'vigil', action: 'Send a call for help in 5 bytes', project: 'Vigil' },
   { projectId: 'hidden-clause-finder', action: 'Follow a hidden contract trap', project: 'Hidden Clause Finder' },
@@ -59,7 +60,7 @@ export function Hero() {
           <h2 id="demo-links-title" className="text-lg font-semibold">
             {site.hero.demosHeading}
           </h2>
-          <ul className="mt-5 grid grid-cols-1 border-b border-line-strong sm:grid-cols-2 lg:grid-cols-5 lg:gap-x-6 lg:border-b-0">
+          <ul className="mt-5 grid grid-cols-1 border-b border-line-strong sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-3">
             {demoLinks.map((link) => (
               <li key={link.projectId}>
                 <a

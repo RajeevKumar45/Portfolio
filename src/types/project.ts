@@ -9,7 +9,7 @@ export interface ProjectImage {
 }
 
 /** Interactive demos live in src/components/demos/. */
-export type DemoId = 'guard' | 'qtc' | 'beacon' | 'contract' | 'typing';
+export type DemoId = 'guard' | 'code' | 'qtc' | 'beacon' | 'contract' | 'typing';
 
 export interface ProjectLink {
   label: string;

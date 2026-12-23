@@ -47,12 +47,12 @@ const EXPECTED = {
   /** Project id → repository. Cards marked live show GitHub's last-updated date. */
   projects: {
     legacyguard: { repo: repo('legacyguard'), live: true },
+    codelens: { repo: repo('CodeLens'), live: true },
     'same-heartbeat': { repo: repo('same-heartbeat'), live: true },
     vigil: { repo: repo('vigil'), live: true },
     shapein3d: { repo: repo('ShapeIn3D'), live: true },
     'hidden-clause-finder': { repo: repo('hidden-clause-finder'), live: true },
     'typeforge-ai': { repo: repo('typeforge-ai'), live: true },
-    forgeweb: { repo: repo('ForgeWeb'), live: true },
     'talkbridge-ai': { repo: repo('realtime-voice-translation-calls'), live: true },
     'medicine-explorer': { repo: repo('Drug-Side-Effect-Risk-Predictor'), live: true },
     finora: { repo: repo('Finora'), live: true },
@@ -65,13 +65,14 @@ const EXPECTED = {
   projectLinks: [
     'https://youtu.be/UopHlDcLVDA',
     'https://rajeevkumar-05.github.io/legacyguard/academy/',
+    'https://codelens-pied.vercel.app',
     'https://same-heartbeat.streamlit.app/',
     'https://codespaces.new/rajeevkumar-05/ShapeIn3D',
     'https://typeforge-ai-frontend.vercel.app',
     'https://farmquest-psi.vercel.app',
   ],
   sections: ['home', 'projects', 'skills', 'about', 'contact'],
-  demos: 5,
+  demos: 6,
 };
 
 const VIEWPORTS = [
@@ -850,6 +851,31 @@ async function checkDemos(viewport) {
     JSON.stringify(custom),
   );
 
+  // CodeLens
+  const code = async () => ({
+    verdict: await page.$eval(`${demo('codelens')} [data-code-verdict]`, (element) => element.dataset.codeVerdict),
+    text: await read('codelens', '[data-code-verdict]'),
+    steps: (await page.$$(`${demo('codelens')} ol li`)).length,
+  });
+  const written = await code();
+  check(
+    `${label} CodeLens: the original code is critical, with a five-step path to the query`,
+    written.verdict === 'Changes needed' &&
+      /Critical: SQL built from request data/.test(written.text) &&
+      written.steps === 5 &&
+      /Line 3: used as SQL text/.test(written.text),
+    JSON.stringify(written),
+  );
+  await press('codelens', 'Strip a quote');
+  const stripped = await code();
+  check(`${label} CodeLens: stripping one quote does not close the path`, stripped.verdict === 'Changes needed' && stripped.steps === 6, JSON.stringify(stripped));
+  await press('codelens', 'Allow known values');
+  const allowed = await code();
+  check(`${label} CodeLens: a list of known values closes the path but still needs a look`, allowed.verdict === 'Needs a look' && allowed.steps === 0, JSON.stringify(allowed));
+  await press('codelens', 'Send it separately');
+  const separate = await code();
+  check(`${label} CodeLens: a query parameter is ready to merge`, separate.verdict === 'Ready to merge' && /No findings/.test(separate.text), JSON.stringify(separate));
+
   // Same Heartbeat
   const outcome = () => read('same-heartbeat', '[data-qtc-outcome]');
   const example = { outcome: await outcome(), table: await read('same-heartbeat', 'tbody') };
@@ -919,6 +945,7 @@ async function checkDemos(viewport) {
 
   // After use: still inside the screen, no errors, and still accessible.
   await press('legacyguard', 'Set 110 °C');
+  await press('codelens', 'Strip a quote');
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   const problems = consoleProblems(logs);
   check(
@@ -927,7 +954,7 @@ async function checkDemos(viewport) {
     JSON.stringify({ overflow, problems, errors: logs.pageErrors }),
   );
   await checkAccessibility(page, `${label} demos in use:`);
-  const shots = { legacyguard: 'guard', 'same-heartbeat': 'qtc', vigil: 'beacon', 'hidden-clause-finder': 'contract', 'typeforge-ai': 'typing' };
+  const shots = { legacyguard: 'guard', codelens: 'code', 'same-heartbeat': 'qtc', vigil: 'beacon', 'hidden-clause-finder': 'contract', 'typeforge-ai': 'typing' };
   for (const [id, name] of Object.entries(shots)) {
     await (await page.$(demo(id))).screenshot({ path: path.join(outDir, `demo-${name}-${viewport.name}.png`) });
   }

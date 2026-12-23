@@ -35,8 +35,8 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'frontend',
     title: 'Frontend and mobile',
-    skills: ['React', 'Tailwind CSS', 'Vite', 'Streamlit', 'Jetpack Compose'],
-    evidence: [{ projectId: 'typeforge-ai' }, { projectId: 'vigil' }],
+    skills: ['React', 'Next.js', 'Tailwind CSS', 'Vite', 'Streamlit', 'Jetpack Compose'],
+    evidence: [{ projectId: 'codelens' }, { projectId: 'typeforge-ai' }, { projectId: 'vigil' }],
   },
   {
     id: 'ai',
@@ -53,8 +53,8 @@ export const skillGroups: SkillGroup[] = [
   {
     id: 'systems',
     title: 'Systems and security',
-    skills: ['QNX 8.0', 'Bluetooth LE', 'Modbus', 'Signed commands', 'Least privilege'],
-    evidence: [{ projectId: 'legacyguard' }, { projectId: 'vigil' }],
+    skills: ['QNX 8.0', 'Bluetooth LE', 'Modbus', 'Signed commands', 'Least privilege', 'Data-flow analysis'],
+    evidence: [{ projectId: 'legacyguard' }, { projectId: 'vigil' }, { projectId: 'codelens' }],
   },
   {
     id: 'tools',

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { encodeBeacon, scoreUrgency, toHex, type Beacon } from '../src/demos/beacon.ts';
+import { codeVersions } from '../src/demos/codeTrace.ts';
 import { changesInWindow, confirmOnSite, expirePending, initialGuardState, requestSetpoint } from '../src/demos/guard.ts';
 import { EXAMPLE_ECG, isEligible, qtc } from '../src/demos/qtc.ts';
 import { accuracy, countCorrect, wordsPerMinute } from '../src/demos/typing.ts';
@@ -89,4 +90,24 @@ test('typing speed and accuracy', () => {
   assert.equal(accuracy(9, 10), 90);
   assert.equal(accuracy(0, 0), 100);
   assert.equal(countCorrect('hxllo', 'hello'), 4);
+});
+
+test('CodeLens paths start at the request, end at the query, and point at real lines', () => {
+  assert.deepEqual(
+    codeVersions.map((version) => [version.id, version.verdict, version.trace.length]),
+    [
+      ['written', 'Changes needed', 5],
+      ['strip', 'Changes needed', 6],
+      ['allow', 'Needs a look', 0],
+      ['separate', 'Ready to merge', 0],
+    ],
+  );
+  for (const version of codeVersions) {
+    const lineOf = (index: number) => version.code[version.trace.at(index)!.line - 1]!;
+    if (version.trace.length > 0) {
+      assert.match(lineOf(0), /req\.query/);
+      assert.match(lineOf(-1), /db\.query\("SELECT .* \+ where\)/);
+    }
+    for (const step of version.trace) assert.ok(version.code[step.line - 1]?.trim(), `${version.id} line ${step.line}`);
+  }
 });

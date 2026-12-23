@@ -1,6 +1,6 @@
 import type { Project } from '../types/project';
+import codelensShot from '../assets/projects/codelens.webp';
 import finoraShot from '../assets/projects/finora.webp';
-import forgewebShot from '../assets/projects/forgeweb.webp';
 import hiddenClauseShot from '../assets/projects/hidden-clause-finder.webp';
 import legacyguardShot from '../assets/projects/legacyguard.webp';
 import medicineExplorerShot from '../assets/projects/medicine-explorer.webp';
@@ -16,7 +16,7 @@ import typeforgeShot from '../assets/projects/typeforge-ai.webp';
  * - moreProjects: cards with a screenshot.
  * - smallerBuilds: one row each.
  *
- * Text was written from each repository's README and source code on 22 Dec 2026.
+ * Text was written from each repository's README and source code on 22 and 23 Dec 2026.
  * Describe only what is implemented, and credit teammates and upstream authors.
  */
 export const caseStudies: Project[] = [
@@ -47,6 +47,33 @@ export const caseStudies: Project[] = [
       width: 1280,
       height: 918,
       caption: 'The real dashboard after a replayed attack',
+    },
+  },
+  {
+    id: 'codelens',
+    name: 'CodeLens',
+    summary: 'Reviews a pull request, then checks its own findings before it shows them to you.',
+    context: 'Solo project, live app',
+    problem:
+      'Automatic reviews are easy to ignore when many of their warnings are wrong. And a dangerous line can look harmless, because the untrusted input came in through another function.',
+    steps: [
+      'You paste a pull request link. No sign-up or API key is needed.',
+      '61 rules check the parsed code. In JavaScript and TypeScript, they follow request data from where it enters to where it does harm.',
+      'Every finding must quote the line it is about. If the quote is not in the change, the finding is thrown out.',
+      'With your own API key, an AI model reviews the change too, and a second pass tries to prove each of its findings wrong.',
+      'Fixed rules decide the verdict, so a model cannot approve a critical problem.',
+    ],
+    note: 'The product idea and several features are inspired by VeriForge. The code was written from scratch, with help from Claude. Finding nothing does not mean there are no bugs.',
+    technologies: ['TypeScript', 'Next.js', 'Babel parser', 'Anthropic API', 'Vitest', 'GitHub Actions'],
+    githubUrl: 'https://github.com/rajeevkumar-05/CodeLens',
+    links: [{ label: 'Open the live app', href: 'https://codelens-pied.vercel.app' }],
+    demo: 'code',
+    image: {
+      src: codelensShot,
+      alt: 'CodeLens report for a sample change: “Changes needed”, eight findings, what to fix first, and a merge risk of 61 out of 100.',
+      width: 1280,
+      height: 800,
+      caption: 'A real report, for a sample change with planted bugs',
     },
   },
   {
@@ -170,27 +197,6 @@ export const caseStudies: Project[] = [
 ];
 
 export const moreProjects: Project[] = [
-  {
-    id: 'forgeweb',
-    name: 'ForgeWeb',
-    summary: 'Turns a product description into a working web app, after you approve the plan.',
-    context: 'Team project, in development',
-    steps: [
-      'You describe the product and get back requirements and an architecture plan.',
-      'Nothing is generated until you approve that plan.',
-      'It then writes the frontend and backend, runs checks, and gives you a live preview and a ZIP.',
-    ],
-    role: 'I built the SQLite-backed website builder and its tests, and the model fallback that includes local models. The original project is led by Sachin71000.',
-    technologies: ['React', 'TypeScript', 'Node.js', 'SQLite', 'Gemini API', 'Ollama'],
-    githubUrl: 'https://github.com/rajeevkumar-05/ForgeWeb',
-    links: [],
-    image: {
-      src: forgewebShot,
-      alt: 'ForgeWeb start screen: a prompt box asking for a secure client portal, with a “Forge this idea” button.',
-      width: 1000,
-      height: 625,
-    },
-  },
   {
     id: 'talkbridge-ai',
     name: 'TalkBridge AI',

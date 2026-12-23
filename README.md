@@ -2,7 +2,7 @@
 
 Personal portfolio of Rajeev Kumar, Computer Science Engineering student at BMS Institute of Technology & Management.
 
-The dark panels on the page are small working models of the projects. Visitors can attack the freezer that LegacyGuard protects, pack a Vigil rescue beacon, or watch four heart formulas disagree.
+The dark panels on the page are small working models of the projects. Visitors can attack the freezer that LegacyGuard protects, close a security hole that CodeLens found, pack a Vigil rescue beacon, or watch four heart formulas disagree.
 
 Built with React 19, TypeScript, Vite 8, and Tailwind CSS 4. It has no backend: everything is static except an optional, unauthenticated call to the public GitHub API.
 
@@ -55,11 +55,12 @@ To add a project, copy an entry and give it a unique `id`. The fields are descri
 
 ### Demos
 
-Each demo has two parts: the logic in `src/demos/`, copied from the rules in the project's own repository, and the panel in `src/components/demos/`.
+Each demo has two parts: the logic or data in `src/demos/`, taken from the project's own repository, and the panel in `src/components/demos/`.
 
 | Demo | Logic | Taken from |
 | --- | --- | --- |
 | LegacyGuard | `guard.ts` | `plasma.conf`, `envelope.c` and `lg_guard.c` |
+| CodeLens | `codeTrace.ts` | Saved output of the CodeLens command line tool |
 | Same Heartbeat | `qtc.ts`, `ecgBeat.ts` | `formulas.py` and ECG #248 from PTB-XL+ (CC BY 4.0) |
 | Vigil | `beacon.ts` | `BleProtocol.kt` and `Urgency.kt` |
 | Hidden Clause Finder | `contractTrap.ts` | The sample contracts in the repository |

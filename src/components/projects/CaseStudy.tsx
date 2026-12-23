@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import type { GitHubState } from '../../hooks/useGitHubRepos';
 import type { DemoId, Project } from '../../types/project';
 import { BeaconDemo } from '../demos/BeaconDemo';
+import { CodeDemo } from '../demos/CodeDemo';
 import { ContractDemo } from '../demos/ContractDemo';
 import { GuardDemo } from '../demos/GuardDemo';
 import { QtcDemo } from '../demos/QtcDemo';
@@ -11,6 +12,7 @@ import { Steps } from './Steps';
 
 const demos: Record<DemoId, ComponentType> = {
   guard: GuardDemo,
+  code: CodeDemo,
   qtc: QtcDemo,
   beacon: BeaconDemo,
   contract: ContractDemo,

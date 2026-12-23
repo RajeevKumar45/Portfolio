@@ -19,7 +19,7 @@ export function ProjectCard({ project, github }: { project: Project; github: Git
           className="aspect-[16/10] w-full border-b border-line bg-sunken object-cover object-top"
         />
       ) : null}
-      <div className="flex flex-1 flex-col p-6 sm:p-8">
+      <div className="flex flex-1 flex-col p-6">
         <h4 id={titleId} className="display text-[1.75rem]">
           {project.name}
         </h4>
